@@ -85,13 +85,13 @@ const config: Config = {
           type: "docSidebar",
           sidebarId: "docs",
           position: "left",
-          label: "Docs",
+          label: "User documentation",
         },
         {
           type: "docSidebar",
           sidebarId: "dev",
           position: "left",
-          label: "Dev",
+          label: "Developer documentation",
         },
         { to: "/blog", label: "Blog", position: "left" },
         {
