@@ -14,5 +14,5 @@ The development documentation is currently under construction and will follow la
 
 - git workflow
 - pipelines 
-- architecture
+- [architecture (arc42)](./architecture/01-introduction-and-goals.md)
 - ....

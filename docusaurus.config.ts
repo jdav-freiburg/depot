@@ -27,6 +27,11 @@ const config: Config = {
 
   onBrokenLinks: "throw",
 
+  markdown: {
+    mermaid: true,
+  },
+  themes: ["@docusaurus/theme-mermaid"],
+
   // Even if you don't use internationalization, you can use this field to set
   // useful metadata like html lang. For example, if your site is Chinese, you
   // may want to replace "en" with "zh-Hans".
@@ -85,13 +90,13 @@ const config: Config = {
           type: "docSidebar",
           sidebarId: "docs",
           position: "left",
-          label: "Docs",
+          label: "User documentation",
         },
         {
           type: "docSidebar",
           sidebarId: "dev",
           position: "left",
-          label: "Dev",
+          label: "Developer documentation",
         },
         { to: "/blog", label: "Blog", position: "left" },
         {

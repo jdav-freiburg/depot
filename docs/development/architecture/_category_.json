@@ -1,0 +1,9 @@
+{
+  "label": "Architecture (arc42)",
+  "position": 2,
+  "collapsible": false,
+  "link": {
+    "type": "generated-index",
+    "description": "Architecture documentation of depot (backend, frontend, deployment) following the arc42 template."
+  }
+}
