@@ -39,12 +39,15 @@ flowchart LR
 ## 7.2 Backend
 
 - Image: `ghcr.io/jdav-freiburg/<repo>`
-  - Multi-stage `Dockerfile`: `uv` builder (python 3.13 slim) → `python:3.13-alpine`
+  - Multi-stage `Dockerfile`: `builder` (uv, python 3.13 slim; builds sdist) → `base` (`python:3.13-alpine`, installs sdist) → `dev` / `prod`
   - Runs as non-root user `app`
-  - CMD: `uvicorn depot_server.api:app --host 0.0.0.0 --port 80`
+  - `prod` (= `base`): CMD `uvicorn depot_server.api:app --host 0.0.0.0 --port 80`; no `devtools` (excluded from sdist)
+  - `dev`: `base` + `devtools` copied from builder; CMD `uvicorn depot_server.devtools.app:app` (simulated auth)
 - CI: `.github/workflows/publish_docker.yml`
   - Trigger: push to `main` / `develop`, manual
   - Build + push multi-arch (amd64, arm64)
+  - Prod image: regular tags
+  - Dev image: only tag `<branch>-devauth`, never `latest` / release tags
 - `docker-compose.yaml`: backend + `mongo:6`
 - Configuration via `API_CONFIG_*` env vars (see [crosscutting concepts](./08-crosscutting-concepts.md))
 
@@ -75,10 +78,16 @@ flowchart LR
 
 ## 7.5 Environments
 
-| Environment | Backend DB | Auth          | Notes                                  |
-| ----------- | ---------- | ------------- | -------------------------------------- |
-| Local dev   | SQLite (`devdepot.sqlite`), mongo via `just db` | `NO_AUTH=1` or local IdP | `just run`, `debug: true` |
-| Production  | MongoDB → PostgreSQL | JDAV IdP | docker compose                       |
+| Environment        | Backend / entry point                          | Auth                                   | Directory           | Notes                                  |
+| ------------------ | ---------------------------------------------- | -------------------------------------- | ------------------- | -------------------------------------- |
+| Production         | image `prod`, `depot_server.api:app`           | OIDC (Authentik), strict token check   | `authentik`         | docker compose, PostgreSQL target      |
+| Dev image          | image tag `<branch>-devauth`, `devtools.app:app` | simulated admin, `X-Dev-Roles`       | in-memory           | for frontend `local-backend-stack`; never prod |
+| Local dev          | `make run`: mongo container + `devtools.app:app` hot reload | simulated admin, `X-Dev-Roles` | in-memory | SQLite `devdepot.sqlite`; `debug` stays at the packaged default `false` (`make run` does not override it) |
+| Local dev, real auth | `make run_auth`: `depot_server.api:app`      | OIDC per config                        | `authentik` (required) | requires `directory.type: authentik` with `directory.authentik` settings; startup refuses `memory` |
+| Unit tests         | `make test` (`tests/unittest`), no containers  | `dependency_overrides[get_current_user]` or fake `TokenVerifier` | in-memory | no IdP needed        |
+| Integration        | `make integration`: compose stack (postgres, mailpit, backend image, fake IdP) | real token path against fake IdP | fake IdP Authentik users API | `tests/integration/` |
+
+- `NO_AUTH` env removed; no config flag disables auth
 
 :::info TODO
 
