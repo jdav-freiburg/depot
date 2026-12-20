@@ -49,9 +49,9 @@ title: 4. Solution Strategy
 
 ## 4.4 Mapping Quality Goals → Approaches
 
-| Quality goal    | Approach                                                          |
-| --------------- | ----------------------------------------------------------------- |
-| Traceability    | audit log via `AuditableRepo`, `created_by` / `updated_by` fields |
-| Maintainability | relational model, repository pattern, typed Pydantic models, tests |
-| Security        | central OIDC IdP, role checks via `Authentication` dependency     |
-| Operability     | single container + DB, config via env vars                        |
+| Quality goal    | Approach                                                                                                                            |
+| --------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| Traceability    | audit log via `AuditableRepo`, `created_by` / `updated_by` fields                                                                   |
+| Maintainability | relational model, repository pattern, typed Pydantic models, tests                                                                  |
+| Security        | central OIDC IdP, permission checks via FastAPI dependencies (`get_current_user`, `require(...)`), roles map to permissions in code |
+| Operability     | single container + DB, config via env vars                                                                                          |

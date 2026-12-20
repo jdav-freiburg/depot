@@ -33,14 +33,14 @@ flowchart LR
 
 ## 10.2 Quality Scenarios
 
-| ID  | Quality         | Scenario                                                                   |
-| --- | --------------- | -------------------------------------------------------------------------- |
-| Q1  | Traceability    | PSA team changes item condition → changelog entry with user, comment, diff |
-| Q2  | Traceability    | Auditor requests inspection history of an item → available completely     |
-| Q3  | Maintainability | New volunteer → local dev setup running within 1 hour                      |
-| Q4  | Security        | User without manager role calls manager endpoint → 403                     |
-| Q5  | Operability     | New version → deployed via image pull + compose restart                    |
-| Q6  | Usability       | Handout at device via reservation code in under 1 min                       |
+| ID | Quality         | Scenario                                                                             |
+| -- | --------------- | ------------------------------------------------------------------------------------ |
+| Q1 | Traceability    | PSA team changes item condition → changelog entry with user, comment, diff           |
+| Q2 | Traceability    | Auditor requests inspection history of an item → available completely                |
+| Q3 | Maintainability | New volunteer → local dev setup running within 1 hour                                |
+| Q4 | Security        | User without manager role calls manager endpoint → 403                               |
+| Q5 | Operability     | New version → deployed via image pull + compose restart                              |
+| Q6 | Usability       | Handout at device via reservation code in under 1 min (dropped for now, see ADR-009) |
 
 :::info TODO
 
