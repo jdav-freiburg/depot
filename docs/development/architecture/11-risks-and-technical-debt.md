@@ -28,6 +28,11 @@ title: 11. Risks and Technical Debt
 | B9 | `GET /reservations` lists all reservations        | any logged-in user sees all users' reservations (unchanged behaviour, codes hidden for strangers) | decide on restricting to own / team + `reservation:read_all` |
 | B10 | Stored user ids tie data to the IdP              | reservations, changelog, announcements store token `sub`; switching IdP changes `sub` and orphans them | migration mapping old → new ids before IdP switch |
 | B11 | v2 writes record no changelog entry yet          | v2 routers don't pass `AuditInfo` (see B8); who changed what is not recorded         | planned as a separate feature           |
+| B12 | Sweep / purge not scheduled                     | `sweep_unreferenced`, `purge_bin` exist but nothing calls them until Step B (Celery beat) | Step B; until then unreferenced assets stay, bin never purged |
+| B13 | Lock is in-process                                | `dedup_lock` only serialises within one process / loop; multiple backend instances rely on conditional DB writes only | keep single instance, or DB-level locking |
+| B14 | Asset list is N+1                                 | `asset_info` queries references per asset                                            | batch query if lists get large          |
+| B15 | Asset code not run on PostgreSQL yet              | unit tests on SQLite; no integration run against PostgreSQL stack yet                | run `make integration`, fix findings    |
+| B16 | Previews missing                                  | `preview_status` stays `pending`; `/asset/{id}/preview` not implemented              | Step B                                  |
 
 ## 11.2 Frontend
 

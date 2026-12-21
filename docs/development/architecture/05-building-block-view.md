@@ -39,7 +39,7 @@ flowchart TB
   subgraph backend[depot_server]
     app["api/__init__.py<br/>FastAPI app, routers, lifespan, CORS"]
     api1["api/ - v1 routers<br/>items, reservations, pictures,<br/>report_*, users, item_history, version"]
-    api2["api2/ - v2 routers<br/>tag, announcement,<br/>storage_location, item_group"]
+    api2["api2/ - v2 routers<br/>tag, announcement,<br/>storage_location, item_group,<br/>asset (+ asset_delivery)"]
     logic["logic/<br/>ORM → API mapping"]
     repo["db2/repository/<br/>BaseRepo, AuditableRepo, repos"]
     models["db2/models/<br/>Tortoise models"]
@@ -75,7 +75,7 @@ flowchart TB
 | `logic/`          | `*_from_orm` mappers, business logic                                        |
 | `db2/models/`     | relational data model v2                                                    |
 | `db2/repository/` | DB access, generic CRUD (`BaseRepo`), audited saves (`AuditableRepo`)       |
-| `db2/migrations/` | schema migrations `0001_initial` … `0004_item_group`                        |
+| `db2/migrations/` | schema migrations `0001_initial` … `0005_asset_server`                        |
 | `db/`             | legacy MongoDB access (`collections`), legacy migrations                    |
 | `auth/`           | authentication + authorization, see [5.2.1](#521-auth-package)             |
 | `devtools/`       | dev entry point with simulated auth, not shipped in wheel / prod image     |
@@ -143,6 +143,61 @@ flowchart TB
 - `config.oauth2`: `server_metadata_url`, `client_id`, `audience` (falls back to `client_id`), `roles_claim`, `teams_claim`
 - `config.directory`: `type` (`authentik` | `memory`), `authentik` (`base_url`, `token`, `role_group_prefix`, `team_group_prefix`, `cache_seconds`)
 
+### 5.2.2 Assets package
+
+```mermaid
+flowchart TB
+  subgraph assets["depot_server/logic/assets/"]
+    service["service.py<br/>AssetService: upload, external, update, replace"]
+    lifecycle["lifecycle.py<br/>link / unlink, bin, restore, sweep, purge"]
+    storage["storage.py<br/>LocalStorage"]
+    sniff["sniff.py<br/>magic-byte detection"]
+    access["access.py<br/>can_read, readable_visibilities"]
+    catalog["catalog.py<br/>seed types + mimetypes"]
+    locking["locking.py<br/>dedup_lock"]
+    hook["preview_hook.py<br/>schedule_preview (no-op)"]
+  end
+  router["api2/asset.py<br/>router, error mapping, body cap"]
+  deliv["api2/asset_delivery.py<br/>ETag, cache headers, FileResponse"]
+  sl["api2/storage_location.py"]
+  repo["db2/repository/asset/<br/>AssetRepo, AssetTypeRepo, MimeTypeRepo"]
+  router --> service
+  router --> deliv
+  sl --> lifecycle
+  service --> lifecycle
+  service --> storage
+  service --> sniff
+  service --> access
+  service --> hook
+  service --> locking
+  lifecycle --> locking
+  lifecycle --> repo
+  service --> repo
+  deliv --> storage
+  catalog --> repo
+```
+
+| Module                         | Responsibility                                                                 |
+| ------------------------------ | ------------------------------------------------------------------------------ |
+| `logic/assets/storage.py`      | `LocalStorage`: stream upload to `.tmp/` while hashing + size cap, `commit` (atomic rename), `path_for` (rejects path escape), `delete`, `delete_asset` |
+| `logic/assets/sniff.py`        | `detect_mime` via `filetype` (magic bytes, pure Python), `is_external` (http/https uri) |
+| `logic/assets/access.py`       | `can_read`, `readable_visibilities` (visibility vs `asset:read_internal`)      |
+| `logic/assets/service.py`      | `AssetService`: upload, external link, update, replace file, restore replaced file; dedup |
+| `logic/assets/lifecycle.py`    | references (computed), link / unlink, delete → bin, restore, `release_item_references`, `set_location_map`, `sweep_unreferenced`, `purge_bin` |
+| `logic/assets/catalog.py`      | `seed_asset_catalog`: upsert types + mimetypes from config at startup          |
+| `logic/assets/locking.py`      | `dedup_lock()`: one `asyncio.Lock` per event loop                              |
+| `logic/assets/preview_hook.py` | `initial_preview_status` (`pending` for previewable mime, else `none`), `schedule_preview` no-op until Step B |
+| `logic/assets/errors.py`       | `AssetNotFound`, `FileTooLarge`, `UnsupportedMediaType`, `AssetConflict`, `InvalidAssetRequest` |
+| `api2/asset.py`                | router `/api/v2/depot/asset`; `AssetRoute` maps domain errors to 400 / 404 / 409 / 413 / 415, caps request body |
+| `api2/asset_delivery.py`       | `asset_response`: ETag, 304, `Cache-Control`, `Content-Disposition`, `FileResponse` (range), 302 for external |
+| `db2/repository/asset/`        | `AssetRepo` (conditional writes `update_live`, `bin_released`, `delete_binned`, …), `AssetTypeRepo`, `MimeTypeRepo` |
+| `api2/storage_location.py`     | map asset set / cleared / replaced via `lifecycle.set_location_map`            |
+
+- Storage layout: `<storage_path>/<asset_id>/<sha256>`; uri `file://<asset_id>/<sha256>`; temp files in `<storage_path>/.tmp/`
+- External assets: uri = http(s) URL, no file, no hash
+- Replaced file kept in columns `replaced_*` on the asset (only the last one)
+- Item link code isolated in `lifecycle.py` / `AssetRepo` (item model may be reworked)
+
 ### v2 API endpoints (current state)
 
 | Resource           | Path                              | Operations           |
@@ -151,11 +206,13 @@ flowchart TB
 | Announcement       | `/api/v2/depot/announcement`      | CRUD                 |
 | Storage location   | `/api/v2/depot/storage_location`  | CRUD                 |
 | Item group         | `/api/v2/depot/item_group`        | CRUD                 |
+| Asset              | `/api/v2/depot/asset`             | list, upload (file / external), download, info, patch, replace file, restore file, delete (bin), restore, link / unlink item |
 | Me                 | `/api/v2/depot/me`                | read (user, roles, teams, permissions) |
 
 :::info[TODO]
 
-- Remaining v2 endpoints: items, reservations, assets, reports, changelog
+- Remaining v2 endpoints: items, reservations, reports, changelog
+- Asset `GET /asset/{id}/preview`: planned (Step B)
 - Verify exact paths via OpenAPI (`/docs`)
 
 :::
@@ -196,9 +253,9 @@ Not linked via FK:
 | `Tag`             | `depot_tag`                     | color, default from `cosmetics.tag_default_color`           |
 | `Reservation`     | `depot_reservation`             | type: team / private / external; state: reserved / inventur / maintenance |
 | `ReservationLink` | `depot_link_reservation__item`  | borrowed / returned timestamps + messages, collector        |
-| `Asset`           | `depot_asset`                   | uri, sha256 hash, mime + type                               |
-| `AssetType`       | `depot_asset_type`              | seeded: item_image, gal, datasheet, inspection_instruction, map, service_certificate |
-| `AllowedMimeType` | `depot_allowed_mimetype`        | mime as PK                                                  |
+| `Asset`           | `depot_asset`                   | uri, sha256 hash, mime + type, visibility, bin / reference timestamps, `preview_*`, `replaced_*` |
+| `AssetType`       | `depot_asset_type`              | seeded from config (`assets.types`), `default_visibility`    |
+| `AllowedMimeType` | `depot_allowed_mimetype`        | mime as PK, `preview` flag, seeded from config (`assets.mime_types`) |
 | `ReportProfile`   | `depot_report_profile`          | versioned via `parent_id`, latest = no parent              |
 | `ReportElement`   | `depot_report_element`          | versioned via `parent_id`                                   |
 | `InspectionReport`| `depot_inspection_report`       | inspector, responsible PSA expert, condition                |

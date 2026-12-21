@@ -28,7 +28,7 @@ title: 8. Crosscutting Concepts
 - Env overrides: `API_CONFIG_<section>_<key>` (YAML-parsed values)
   - e.g. `API_CONFIG_DB_ENGINE`, `API_CONFIG_OAUTH2_CLIENT_ID`, `API_CONFIG_ALLOW_ORIGINS`
 - Validation: pydantic `Config` model (`config/config.py`)
-- Sections: `db`, `mongo` (legacy), `mail`, `oauth2`, `directory`, `cosmetics`, reservation settings, `log_level`, `debug`
+- Sections: `db`, `mongo` (legacy), `mail`, `oauth2`, `directory`, `cosmetics`, `assets` (see [admin: deployment](../../admin/deployment.md)), reservation settings, `log_level`, `debug`
 
 ## 8.3 Security / Authentication / Authorization
 
@@ -83,6 +83,8 @@ title: 8. Crosscutting Concepts
 | `tag:edit`              |         | x       | x     |           |
 | `announcement:edit`     |         | x       | x     |           |
 | `notify:item_problem`   |         | x       | x     |           |
+| `asset:edit`            |         | x       | x     |           |
+| `asset:read_internal`   |         | x       | x     |           |
 | `item:delete`           |         |         | x     |           |
 | `report:edit`           |         |         | x     |           |
 | `reservation:edit_any`  |         |         | x     |           |
@@ -126,6 +128,29 @@ title: 8. Crosscutting Concepts
 - Packaged `directory.type: memory` is refused at startup (`check_startup_config`) unless devtools set the directory
 - Packaged default `debug: false`
 - CORS: `allow_origins` config
+
+### Assets: visibility and permissions
+
+- Visibility per asset: `member` (any logged-in user) | `internal` (needs `asset:read_internal`)
+- Default from asset type (`default_visibility`), overridable on upload / patch
+- Internal asset without permission → `404`, not 403 (existence hidden): download, info, list (filtered, totals after filter)
+  - Dedup hit on an asset the caller cannot read → `409` without id (no existence leak)
+- Permissions: `asset:edit` (upload, replace, patch, link, delete, restore), `asset:read_internal`; both for `manager` and `admin`
+- Listing deleted assets needs `asset:edit`
+- Storage location map: asset must be live and `member`; permission stays `storage_location:edit`; asset used as map cannot become `internal`
+
+### Assets: dedup, references, concurrency
+
+- Dedup by content: sha256 of the file; same live hash → existing asset reused (one asset, one file)
+- Shared pointer: many items point to one asset; changing / replacing the file changes it for all
+- References computed, not stored: item links (M2M) + storage location `map_asset`; `reference_count` in info
+- Lifecycle: upload → grace period (`unreferenced_grace_hours`) → bin if still unreferenced; last unlink → bin at once; bin → purge after `bin_retention_days`
+- Recycle bin: `deleted_at` set, row + files kept, restorable
+- Replace keeps the previous file (`replaced_*`), restorable until purge; only one generation
+- Concurrency: in-process `asyncio.Lock` (`dedup_lock`, per event loop) around lookup + write; DB writes conditional (`update_live`, `bin_released`, `delete_binned`) so another process cannot overwrite a newer state
+- Upload size: body capped at `max_upload_mb` + 1 MiB before auth / form parsing; file streamed, never fully in memory
+- Filenames informational only (`Content-Disposition` sanitized); paths derived from ids / hash, `path_for` rejects escapes
+- Errors: 400 validation, 404, 409 conflict, 413 too large, 415 unsupported type
 
 ## 8.4 Persistence
 

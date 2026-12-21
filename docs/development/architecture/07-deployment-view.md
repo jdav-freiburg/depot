@@ -48,14 +48,22 @@ flowchart LR
   - Build + push multi-arch (amd64, arm64)
   - Prod image: regular tags
   - Dev image: only tag `<branch>-devauth`, never `latest` / release tags
-- `docker-compose.yaml`: backend + `mongo:6`
+- `docker-compose.yaml`: backend + `mongo:6`, named volume `assets`
+- Assets: volume `assets` mounted at `/data/assets`, set via `API_CONFIG_ASSETS_STORAGE_PATH`
+  - Image creates `/data/assets` owned by `app`; a pre-existing volume must be writable by `app`
+  - Backend and (Step B) worker must share the volume
+  - Needs backup together with the database
+- Migration `0005_asset_server` must be applied before v2 asset endpoints work
+  - Also changes `depot_asset.created_by` / `updated_by` from UUID to varchar(255) (OIDC `sub` strings)
+  - Startup seeds types + mimetypes; DB error (not migrated / unreachable) → logs error, backend continues (v1 stays up), asset endpoints fail
+- Body size: reverse proxy must allow `assets.max_upload_mb` (see [admin: reverse proxy](../../admin/reverse-proxy.md))
 - Configuration via `API_CONFIG_*` env vars (see [crosscutting concepts](./08-crosscutting-concepts.md))
 
 :::info[TODO]
 
 - Postgres service in compose for data model v2
 - Data migration v1 (Mongo) → v2 (Postgres)
-- Volume / backup strategy, asset storage on filesystem
+- Volume / backup strategy (asset files + DB consistent)
 
 :::
 
