@@ -4,6 +4,15 @@ import type * as Preset from "@docusaurus/preset-classic";
 
 // This runs in Node.js - Don't use client-side code here (browser APIs, JSX...)
 
+// Set by .github/workflows/docs.yml, see README "Deployment".
+// DOCS_BASE_URL: where this build is served, e.g. /depot/, /depot/v2.0.0/,
+//   /depot/pr-preview/pr-12/
+// DOCS_SITE_ROOT: the GitHub Pages root that holds versions.json (/depot/)
+// DOCS_VERSION_LABEL: shown on the version picker (latest, v2.0.0, PR #12)
+const baseUrl = process.env.DOCS_BASE_URL || "/";
+const siteRoot = process.env.DOCS_SITE_ROOT || baseUrl;
+const versionLabel = process.env.DOCS_VERSION_LABEL || "dev";
+
 const config: Config = {
   title: "Depot",
   tagline: "PSA Management and Reservation System",
@@ -15,10 +24,15 @@ const config: Config = {
   },
 
   // Set the production url of your site here
-  url: "https://your-docusaurus-site.example.com",
+  url: "https://jdav-freiburg.github.io",
   // Set the /<baseUrl>/ pathname under which your site is served
   // For GitHub pages deployment, it is often '/<projectName>/'
-  baseUrl: "/",
+  baseUrl,
+
+  customFields: {
+    siteRoot,
+    versionLabel,
+  },
 
   // GitHub pages deployment config.
   // If you aren't using GitHub pages, you don't need these.
@@ -99,6 +113,10 @@ const config: Config = {
           label: "Developer documentation",
         },
         { to: "/blog", label: "Blog", position: "left" },
+        {
+          type: "custom-versionPicker",
+          position: "right",
+        },
         {
           href: "https://github.com/jdav-freiburg/depot",
           label: "GitHub",
