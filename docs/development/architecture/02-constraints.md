@@ -29,7 +29,7 @@ title: 2. Architecture Constraints
 
 - Angular 19, Nebular UI, angular-oauth2-oidc
 
-:::info TODO
+:::info[TODO]
 
 - Frontend constraints (browser support, UI library replacement, …)
 
@@ -40,7 +40,7 @@ title: 2. Architecture Constraints
 - Docker images published to GHCR (linux/amd64 + linux/arm64)
 - Self-hosted infrastructure of JDAV Freiburg
 
-:::info TODO
+:::info[TODO]
 
 - Hosting constraints (server, reverse proxy, backups)
 
@@ -59,7 +59,7 @@ title: 2. Architecture Constraints
 - API testing: Bruno collections (`.bruno/` in backend repo)
 - Tests: pytest, pytest-asyncio, mypy + flake8 via pytest plugins
 
-:::info TODO
+:::info[TODO]
 
 - Coding style / formatter conventions (Readme: "same formatting everywhere")
 

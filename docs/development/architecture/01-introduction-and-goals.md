@@ -28,7 +28,7 @@ title: 1. Introduction and Goals
   - Announcements / news: pinned, expiring entries
   - Change log: audit trail for changes on objects
   - Mail notifications: return reminders, item problems, reservation changes
-  - Device access: self-service via reservation code at a terminal device
+  - Device access: self-service via reservation code at a terminal device (dropped for now, see ADR-009)
 
 ## 1.2 Quality Goals
 
@@ -40,10 +40,8 @@ title: 1. Introduction and Goals
 | 4    | Security        | personal data, role-based access via central SSO                    |
 | 5    | Operability     | low-cost self-hosting, simple docker deployment                     |
 
-:::info TODO
-
-- Validate / reprioritize quality goals with the team
-
+:::info[TODO]
+Validate / reprioritize quality goals with the team
 :::
 
 ## 1.3 Stakeholders

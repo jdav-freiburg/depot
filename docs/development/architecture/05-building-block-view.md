@@ -45,7 +45,7 @@ flowchart TB
     models["db2/models/<br/>Tortoise models"]
     mig["db2/migrations/<br/>Tortoise migrations"]
     legacy["db/ - legacy<br/>MongoDB collections + migrations"]
-    auth["helper/auth.py<br/>OIDC token validation, roles, device auth"]
+    auth["auth/<br/>token verification, permissions,<br/>CurrentUser, ownership, user directory"]
     mail["mail/<br/>mailer, Mako templates, reminder cron"]
     config["config/<br/>config.yaml + env overrides"]
   end
@@ -59,7 +59,8 @@ flowchart TB
   mig --> models
   api1 --> legacy
   api1 --> auth
-  auth --> legacy
+  api2 --> auth
+  mail --> auth
   mail --> legacy
   app --> mail
   app --> config
@@ -76,9 +77,71 @@ flowchart TB
 | `db2/repository/` | DB access, generic CRUD (`BaseRepo`), audited saves (`AuditableRepo`)       |
 | `db2/migrations/` | schema migrations `0001_initial` … `0004_item_group`                        |
 | `db/`             | legacy MongoDB access (`collections`), legacy migrations                    |
-| `helper/`         | auth, user helpers, utils                                                   |
+| `auth/`           | authentication + authorization, see [5.2.1](#521-auth-package)             |
+| `devtools/`       | dev entry point with simulated auth, not shipped in wheel / prod image     |
+| `helper/`         | utils (auth moved to `auth/`); `helper/user.py` resolves user names via the directory (`get_user_directory`) |
 | `mail/`           | SMTP mailer, templates (`en_us`), daily return reminder cron                |
 | `config/`         | pydantic `Config`, YAML loader, env override logic                          |
+
+### 5.2.1 Auth package
+
+```mermaid
+flowchart TB
+  subgraph auth["depot_server/auth/"]
+    deps["dependencies.py<br/>get_token_verifier, get_current_user, require"]
+    ver["verifier.py<br/>TokenVerifier, InvalidToken, IdpUnavailable"]
+    user["user.py<br/>CurrentUser"]
+    perm["permissions.py<br/>Permission, ROLES, resolve_permissions"]
+    own["ownership.py<br/>reservation rules"]
+    subgraph dir["directory/"]
+      base["base.py<br/>UserDirectory, DirectoryUser"]
+      authentik["authentik.py<br/>AuthentikDirectory"]
+      mem["memory.py<br/>InMemoryDirectory"]
+    end
+  end
+  subgraph dev["devtools/ (dev image only)"]
+    devapp["app.py<br/>prod app + dependency_overrides"]
+    sim["sim.py<br/>simulated_user"]
+  end
+  routers["api/ + api2/ routers"]
+  mailm["mail/"]
+  idp[(IdP: discovery + JWKS)]
+  ak[(Authentik API)]
+  routers --> deps
+  routers --> own
+  deps --> ver
+  deps --> user
+  user --> perm
+  own --> perm
+  ver --> idp
+  mailm --> base
+  authentik -.implements.-> base
+  mem -.implements.-> base
+  authentik --> ak
+  devapp --> deps
+  devapp --> sim
+  devapp --> mem
+  sim --> user
+```
+
+| Module                       | Responsibility                                                                 |
+| ---------------------------- | ------------------------------------------------------------------------------ |
+| `auth/__init__.py`           | re-exports `CurrentUser`, `Permission`, `get_current_user`, `require`          |
+| `auth/verifier.py`           | `TokenVerifier`: OIDC discovery + JWKS cache, strict JWT validation, error types |
+| `auth/permissions.py`        | `Permission` enum, `ROLES` (role → permissions, `includes`), `resolve_permissions`, `roles_granting` (roles holding a permission; used for `notify:item_problem` mail recipients) |
+| `auth/user.py`               | `CurrentUser` (frozen): `id`, `name`, `email`, `roles`, `teams`, `permissions`; `from_claims`, `has()` |
+| `auth/dependencies.py`       | `get_token_verifier` (lazy, cached), `get_current_user`, `require(*permissions)` |
+| `auth/ownership.py`          | owner / team checks for reservations: read, edit, action (`take`, `return`, …)  |
+| `auth/directory/base.py`     | `UserDirectory` protocol (`get_user`, `list_users`), `DirectoryUser`, `DirectoryUnavailable` |
+| `auth/directory/authentik.py`| `AuthentikDirectory`: Authentik `/api/v3/core/users/`, paged, cached (`cache_seconds`) |
+| `auth/directory/memory.py`   | `InMemoryDirectory`: dev + tests                                               |
+| `auth/directory/__init__.py` | `get_user_directory` (from `directory.type`), `set_user_directory` (tests / dev) |
+| `devtools/app.py`            | `uvicorn depot_server.devtools.app:app`: overrides `get_current_user`, sets in-memory directory |
+| `devtools/sim.py`            | `simulated_user`: default role `admin`, header `X-Dev-Roles`, env `DEPOT_DEV_ROLES` / `DEPOT_DEV_TEAMS` |
+
+- `helper/auth.py` removed (incl. `Authentication`, `DeviceAuthentication`, `NO_AUTH`)
+- `config.oauth2`: `server_metadata_url`, `client_id`, `audience` (falls back to `client_id`), `roles_claim`, `teams_claim`
+- `config.directory`: `type` (`authentik` | `memory`), `authentik` (`base_url`, `token`, `role_group_prefix`, `team_group_prefix`, `cache_seconds`)
 
 ### v2 API endpoints (current state)
 
@@ -88,8 +151,9 @@ flowchart TB
 | Announcement       | `/api/v2/depot/announcement`      | CRUD                 |
 | Storage location   | `/api/v2/depot/storage_location`  | CRUD                 |
 | Item group         | `/api/v2/depot/item_group`        | CRUD                 |
+| Me                 | `/api/v2/depot/me`                | read (user, roles, teams, permissions) |
 
-:::info TODO
+:::info[TODO]
 
 - Remaining v2 endpoints: items, reservations, assets, reports, changelog
 - Verify exact paths via OpenAPI (`/docs`)
@@ -144,7 +208,7 @@ Not linked via FK:
 
 ## 5.4 Level 2: Frontend
 
-:::info TODO
+:::info[TODO]
 
 - Modules: `client-module`, `common-module`, `device-module`
 - Services, routing, state handling

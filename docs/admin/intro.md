@@ -7,6 +7,6 @@ title: Getting Started
 
 Docs ....
 
-- Authentication setup with sso
+- [Authentication setup with SSO (Authentik)](./authentication.md)
 - Docker compose deployment
 - ....

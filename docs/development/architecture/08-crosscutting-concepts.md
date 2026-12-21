@@ -28,17 +28,103 @@ title: 8. Crosscutting Concepts
 - Env overrides: `API_CONFIG_<section>_<key>` (YAML-parsed values)
   - e.g. `API_CONFIG_DB_ENGINE`, `API_CONFIG_OAUTH2_CLIENT_ID`, `API_CONFIG_ALLOW_ORIGINS`
 - Validation: pydantic `Config` model (`config/config.py`)
-- Sections: `db`, `mongo` (legacy), `mail`, `oauth2`, `cosmetics`, reservation settings, `device_api_key`, `log_level`, `debug`
+- Sections: `db`, `mongo` (legacy), `mail`, `oauth2`, `directory`, `cosmetics`, reservation settings, `log_level`, `debug`
 
 ## 8.3 Security / Authentication / Authorization
 
-- OIDC provider: external IdP, backend registered as OAuth client
-- Token validation: JWT via JWKS, fallback userinfo for opaque tokens
-- Roles from token claim `roles`: `manager`, `admin` (admin implies manager)
-- Teams from claim configured via `oauth2.teams_property`
-- User profiles fetched from IdP `/profiles` (client credentials via basic auth)
-- Device auth: shared API key + reservation code
-- Dev bypass: `NO_AUTH=1`
+- OIDC provider: external IdP (Authentik), backend registered as OAuth client
+- Components: see [5.2.1](./05-building-block-view.md#521-auth-package), flow: see [6.1](./06-runtime-view.md#61-authenticated-api-request)
+- Endpoints check permissions only, never role names
+
+### Token rules
+
+| Rule                  | Value                                                                              |
+| --------------------- | ---------------------------------------------------------------------------------- |
+| Token type            | JWT access token, verified locally; no userinfo call, no fallback                  |
+| Algorithms            | asymmetric only: `RS256/384/512`, `ES256/384/512`, `PS256/384/512`; `none`, `HS*` rejected |
+| Required claims       | `iss` (= discovery `issuer`), `aud`, `exp`, `sub`                                  |
+| Optional claims       | `nbf`, `iat` checked when present                                                  |
+| Audience              | `oauth2.audience`, falls back to `oauth2.client_id`; empty `client_id` → startup refused |
+| Leeway                | 30 s                                                                               |
+| Max token size        | 16 KiB                                                                             |
+| Cache                 | discovery + JWKS 1 h                                                               |
+| Unknown `kid`         | one JWKS refetch, at most 1 per 60 s                                               |
+| Missing `kid`         | accepted only if JWKS has exactly one key                                          |
+| IdP fetch failed      | without cached keys: 503 for 5 s (backoff), then retried; with cached keys: served for up to 24 h after the cache expiry (`max_stale_seconds=86400`), refresh retried every 5 s |
+| Roles / teams claims  | `oauth2.roles_claim` / `oauth2.teams_claim`; missing or malformed → empty list     |
+| Verifier lifetime     | created lazily on first request, not at import                                     |
+
+### Status codes
+
+| Case                                              | Status | Details                                  |
+| ------------------------------------------------- | ------ | ---------------------------------------- |
+| Header missing, not `Bearer`, empty, garbage, invalid, expired | 401 | `WWW-Authenticate: Bearer`        |
+| Permission missing                                | 403    | `Missing permission: <perm>[, <perm>]`   |
+| IdP keys / metadata unreachable                   | 503    | generic detail, cause only in log; key cache is in memory per process and is lost on restart; 503 when no cached keys exist (fresh start or restart while the IdP is down), when the stale window (1 h + 24 h) has run out, or when a token has an unknown `kid` while the IdP is down |
+| Reservation object rule violated                  | 403    | see ownership rules                      |
+
+### Roles and permissions
+
+- Roles defined in code: `auth/permissions.py` (`ROLES`), no IdP-side permission mapping
+- Inclusion: `handout` ⊂ `manager` ⊂ `admin` (`includes`, transitive)
+- Unknown roles in token ignored (debug log)
+- `CurrentUser.permissions` = union over role closure
+- Logged-in = valid token, no role needed
+
+| Permission              | handout | manager | admin | logged-in |
+| ----------------------- | :-----: | :-----: | :---: | :-------: |
+| `reservation:read_all`  | x       | x       | x     |           |
+| `reservation:handout`   | x       | x       | x     |           |
+| `reservation:return`    | x       | x       | x     |           |
+| `item:edit`             |         | x       | x     |           |
+| `picture:edit`          |         | x       | x     |           |
+| `item_group:edit`       |         | x       | x     |           |
+| `storage_location:edit` |         | x       | x     |           |
+| `tag:edit`              |         | x       | x     |           |
+| `announcement:edit`     |         | x       | x     |           |
+| `notify:item_problem`   |         | x       | x     |           |
+| `item:delete`           |         |         | x     |           |
+| `report:edit`           |         |         | x     |           |
+| `reservation:edit_any`  |         |         | x     |           |
+| `user:list`             |         |         | x     |           |
+
+- Logged-in users without role: read endpoints, `GET /me`, own / team reservations (create, edit, delete, take, return)
+- `GET /reservations` lists all users' reservations to any logged-in user (unchanged, see [risk B9](./11-risks-and-technical-debt.md#111-backend))
+
+### Reservation ownership rules
+
+- Owner = `reservation.user_id == user.id`, or `reservation.team_id` in `user.teams`
+- Rules in `auth/ownership.py`
+
+| Operation                       | Allowed if                                                              |
+| ------------------------------- | ----------------------------------------------------------------------- |
+| read (`GET /reservations/{id}`) | always 200; `code` hidden unless owner / team / `reservation:read_all` / `reservation:edit_any` (legacy behaviour kept, not 403) |
+| edit / delete                   | owner / team, or `reservation:edit_any`                                 |
+| `take`                          | edit rights, or `reservation:handout` and item state `RESERVED`         |
+| `return`                        | edit rights, or `reservation:return` and item state `TAKEN` or `RETURN_PROBLEM` (broken/missing item brought back) |
+| `broken`, `missing`             | edit rights, or `reservation:return` and item state `TAKEN`             |
+| remove item from reservation    | edit rights (handout role alone is not enough)                          |
+| action request with several items | every item action must be allowed, else 403 and nothing changes        |
+
+- "Edit rights" = owner / team or `reservation:edit_any`: not restricted by item state
+- Order of checks in `reservation_action` (`api/reservations.py`)
+  - No edit rights and no `reservation:handout` / `reservation:return` (or empty item list): 403, before any item lookup
+  - Item id not in the reservation: 400 `Items must be in reservation`
+  - Item action not allowed in the item's state (`can_do_reservation_action`): 403
+
+- Handout user: take / return on foreign reservations allowed (state-restricted, see table above), `PUT /reservations/{id}` → 403
+
+### Dev simulation kept out of prod
+
+- Simulation only in `depot_server.devtools`; nothing else in `depot_server` can disable or simulate auth
+- No config flag, no env var in prod entry point (`NO_AUTH` removed)
+- `devtools` excluded from wheel + sdist (hatch config), test `tests/unittest/test_packaging.py`
+- Dockerfile: `base` has no `devtools`; only stage `dev` copies it; `prod` = `base`
+- CI tags dev image only `<branch>-devauth`
+- Dev entry point logs warning `AUTH SIMULATION ACTIVE`
+- Integration test `test_devtools_not_in_image` (`tests/integration/test/test_auth.py`) asserts `import depot_server.devtools` fails with `ModuleNotFoundError` in the built image
+- Packaged `directory.type: memory` is refused at startup (`check_startup_config`) unless devtools set the directory
+- Packaged default `debug: false`
 - CORS: `allow_origins` config
 
 ## 8.4 Persistence
@@ -73,25 +159,28 @@ title: 8. Crosscutting Concepts
 
 - `mail/mailer.py` (aiosmtplib), templates in `mail/mail_templates/en_us/` (HTML + TXT, Mako)
 - Templates: return reminder, reservation changed, reservation item removed, manager item problem
+- Recipient data from `UserDirectory`; locale without template falls back to `en_us`
+- Directory outage → recipient skipped, warning logged (see [6.4](./06-runtime-view.md#64-daily-return-reminder))
 - `mail.host: dummy` → no mails sent
 
 ## 8.9 Testing
 
 - pytest + pytest-asyncio
-- `tests/api2/`: endpoint tests per resource
-- `tests/db/`: repo + audit diff tests
+- `tests/unittest/`: `api/`, `api2/` (endpoint tests per resource), `db/` (repo + audit diff), `auth/` (verifier, permissions, dependencies), `mail/`, `devtools/`
+- Auth in unit tests: `app.dependency_overrides[get_current_user]` with a `CurrentUser`, or `get_token_verifier` with a fake verifier; `set_user_directory(InMemoryDirectory(...))`
+- `tests/integration/`: docker compose stack (postgres, mailpit, backend image, fake IdP with discovery, JWKS, `/test/token`, Authentik users API), `make integration`
 - mypy + flake8 via pytest plugins
 - Bruno collections for manual API testing
 
 ## 8.10 Development Setup
 
 - `uv sync --locked`
-- `just run`: mongo container + uvicorn hot reload without auth
-- `just run_auth`: with auth
-- VSCode launch target `API no auth`
+- `make run`: mongo container + `depot_server.devtools.app:app` hot reload, simulated admin (`X-Dev-Roles`, `DEPOT_DEV_ROLES`, `DEPOT_DEV_TEAMS`)
+- `make run_auth`: `depot_server.api:app` with auth as configured
+- `make test`: unit tests; `make integration`: integration stack
 - `playground.py`: DB playground
 
-:::info TODO
+:::info[TODO]
 
 - Frontend crosscutting concepts (i18n, theming, error handling, auth handling)
 
