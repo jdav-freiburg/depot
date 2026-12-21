@@ -36,7 +36,7 @@ title: 11. Risks and Technical Debt
 | F1 | Unmaintained UI dependencies        | Nebular (last Angular 18), ngx-chips (last Angular 13), ngx-file-drop |
 | F2 | v2 API migration                    | frontend consumes v1 only                                            |
 
-:::info TODO
+:::info[TODO]
 
 - Complete frontend risks
 
@@ -44,7 +44,7 @@ title: 11. Risks and Technical Debt
 
 ## 11.3 Deployment
 
-:::info TODO
+:::info[TODO]
 
 - Backup / restore, single host, monitoring
 

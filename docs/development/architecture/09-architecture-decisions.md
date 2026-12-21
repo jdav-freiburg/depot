@@ -107,7 +107,7 @@ title: 9. Architecture Decisions
   - `device-module` has no working backend until v2 terminal design
   - config `device_api_key` removed
 
-:::info TODO
+:::info[TODO]
 
 - Frontend ADRs (UI library replacement, v2 API migration)
 - Deployment ADRs

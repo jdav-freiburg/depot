@@ -77,7 +77,7 @@ flowchart LR
 | Backend → DB            | asyncpg (Postgres) / sqlite via Tortoise                                 |
 | Backend → mail          | SMTP, optional SSL / STARTTLS                                            |
 
-:::info TODO
+:::info[TODO]
 
 - Frontend: hosting of SPA, runtime config (`env.js`)
 - Reverse proxy / TLS termination

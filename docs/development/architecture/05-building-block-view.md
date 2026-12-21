@@ -153,7 +153,7 @@ flowchart TB
 | Item group         | `/api/v2/depot/item_group`        | CRUD                 |
 | Me                 | `/api/v2/depot/me`                | read (user, roles, teams, permissions) |
 
-:::info TODO
+:::info[TODO]
 
 - Remaining v2 endpoints: items, reservations, assets, reports, changelog
 - Verify exact paths via OpenAPI (`/docs`)
@@ -208,7 +208,7 @@ Not linked via FK:
 
 ## 5.4 Level 2: Frontend
 
-:::info TODO
+:::info[TODO]
 
 - Modules: `client-module`, `common-module`, `device-module`
 - Services, routing, state handling

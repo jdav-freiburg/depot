@@ -180,7 +180,7 @@ title: 8. Crosscutting Concepts
 - `make test`: unit tests; `make integration`: integration stack
 - `playground.py`: DB playground
 
-:::info TODO
+:::info[TODO]
 
 - Frontend crosscutting concepts (i18n, theming, error handling, auth handling)
 

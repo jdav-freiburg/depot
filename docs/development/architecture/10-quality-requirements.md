@@ -42,7 +42,7 @@ flowchart LR
 | Q5 | Operability     | New version → deployed via image pull + compose restart                              |
 | Q6 | Usability       | Handout at device via reservation code in under 1 min (dropped for now, see ADR-009) |
 
-:::info TODO
+:::info[TODO]
 
 - Refine + agree on scenarios, add measurable targets
 

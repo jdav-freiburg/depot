@@ -31,7 +31,7 @@ title: 4. Solution Strategy
 
 ## 4.2 Frontend
 
-:::info TODO
+:::info[TODO]
 
 - Angular SPA, module structure (client / common / device modules)
 - Migration plan to v2 API
@@ -40,7 +40,7 @@ title: 4. Solution Strategy
 
 ## 4.3 Deployment
 
-:::info TODO
+:::info[TODO]
 
 - Container-based deployment (docker compose)
 - Target: Postgres instead of MongoDB

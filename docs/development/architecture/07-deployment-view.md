@@ -51,7 +51,7 @@ flowchart LR
 - `docker-compose.yaml`: backend + `mongo:6`
 - Configuration via `API_CONFIG_*` env vars (see [crosscutting concepts](./08-crosscutting-concepts.md))
 
-:::info TODO
+:::info[TODO]
 
 - Postgres service in compose for data model v2
 - Data migration v1 (Mongo) → v2 (Postgres)
@@ -61,7 +61,7 @@ flowchart LR
 
 ## 7.3 Frontend
 
-:::info TODO
+:::info[TODO]
 
 - Frontend image, runtime config (`env.js.template`, `env_sub.js`)
 - `local-backend-stack` for local development
@@ -70,7 +70,7 @@ flowchart LR
 
 ## 7.4 Reverse Proxy + TLS
 
-:::info TODO
+:::info[TODO]
 
 - See [admin: reverse proxy](../../admin/reverse-proxy.md), [admin: deployment](../../admin/deployment.md)
 
@@ -89,7 +89,7 @@ flowchart LR
 
 - `NO_AUTH` env removed; no config flag disables auth
 
-:::info TODO
+:::info[TODO]
 
 - Staging environment?
 

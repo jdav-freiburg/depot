@@ -178,7 +178,7 @@ sequenceDiagram
 - Handout now by logged-in user with role `handout` (permissions `reservation:handout`, `reservation:return`, `reservation:read_all`)
 - Frontend `device-module` has no working backend until the v2 terminal design
 
-:::info TODO
+:::info[TODO]
 
 - Full sequence handout / return
 - Frontend scenarios (login flow, reservation creation)

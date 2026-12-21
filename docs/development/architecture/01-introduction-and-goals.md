@@ -40,10 +40,8 @@ title: 1. Introduction and Goals
 | 4    | Security        | personal data, role-based access via central SSO                    |
 | 5    | Operability     | low-cost self-hosting, simple docker deployment                     |
 
-:::info TODO
-
-- Validate / reprioritize quality goals with the team
-
+:::info[TODO]
+Validate / reprioritize quality goals with the team
 :::
 
 ## 1.3 Stakeholders
