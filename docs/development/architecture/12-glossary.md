@@ -36,6 +36,11 @@ title: 12. Glossary
 | Inspection report         | result of an item inspection                                                                       |
 | External service          | inspection / maintenance by external contractor                                                    |
 | Asset                     | file attached to items / locations (image, manual, datasheet, …)                                   |
+| Visibility                | per asset: `member` (all logged-in users) or `internal` (needs `asset:read_internal`)              |
+| Reference                 | link keeping an asset alive: item link or storage location map; computed, not stored               |
+| Recycle bin               | assets with `deleted_at`; restorable until purged after `bin_retention_days`                       |
+| Grace period              | `unreferenced_grace_hours`: time a new / released asset may stay unreferenced before it is binned  |
+| Replaced file             | previous file of an asset after `PUT /asset/{id}/file`; restorable, only the last one is kept      |
 | GAL                       | Gebrauchsanleitung – user manual                                                                   |
 | Announcement / news entry | message shown to users                                                                             |
 | Changelog                 | audit log of object changes                                                                        |

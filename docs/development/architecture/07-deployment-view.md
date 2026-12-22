@@ -21,6 +21,9 @@ flowchart LR
     proxy[Reverse proxy - TODO]
     fe[frontend container]
     be["backend container<br/>uvicorn :80 → host :3000"]
+    redis[(redis:7 broker)]
+    wk["worker container<br/>celery worker (prefork)"]
+    bt["beat container<br/>celery beat (one instance)"]
     mongo[(mongo:6)]
     pg[(PostgreSQL - target)]
   end
@@ -32,6 +35,9 @@ flowchart LR
   be -.-> pg
   be --> idp
   be --> smtp
+  be -- enqueue previews --> redis
+  bt -- schedule --> redis
+  redis -- tasks --> wk
 ```
 
 - Public URL: `https://depot.jdav-freiburg.de`
@@ -39,7 +45,7 @@ flowchart LR
 ## 7.2 Backend
 
 - Image: `ghcr.io/jdav-freiburg/<repo>`
-  - Multi-stage `Dockerfile`: `builder` (uv, python 3.13 slim; builds sdist) → `base` (`python:3.13-alpine`, installs sdist) → `dev` / `prod`
+  - Multi-stage `docker/Dockerfile`: `builder` (uv, python 3.13 slim; builds sdist) → `base` (`python:3.13-alpine`, installs sdist) → `dev` / `prod`
   - Runs as non-root user `app`
   - `prod` (= `base`): CMD `uvicorn depot_server.api:app --host 0.0.0.0 --port 80`; no `devtools` (excluded from sdist)
   - `dev`: `base` + `devtools` copied from builder; CMD `uvicorn depot_server.devtools.app:app` (simulated auth)
@@ -48,14 +54,29 @@ flowchart LR
   - Build + push multi-arch (amd64, arm64)
   - Prod image: regular tags
   - Dev image: only tag `<branch>-devauth`, never `latest` / release tags
-- `docker-compose.yaml`: backend + `mongo:6`
+- `docker/docker-compose.yaml` (project `jdav-depot-backend`): backend, `redis:7-alpine`, `worker`, `beat` (same image as backend), `mongo:6`, named volumes `assets`, `db`
+- Worker: `celery -A depot_server.worker worker` (prefork pool); beat: `celery -A depot_server.worker beat`, exactly one instance
+- Broker: `API_CONFIG_CELERY_BROKER_URL` (`redis://redis:6379/0` in compose); needed by backend, worker, beat
+- Assets: volume `assets` mounted at `/data/assets`, set via `API_CONFIG_ASSETS_STORAGE_PATH`
+  - Image creates `/data/assets` owned by `app`; a pre-existing volume must be writable by `app`
+  - Backend, worker and beat must share the volume
+  - Needs backup together with the database
+- DB (sqlite, production): volume `db` mounted at `/data/db`, set via `API_CONFIG_DB`; image creates `/data/db` owned by `app`
+- Entrypoint `/usr/local/bin/docker-entrypoint.sh` runs `tortoise -c depot_server.config.TORTOISE_ORM migrate` on every container start, then the CMD
+  - Migration fails → container exits with its code, API does not start
+  - `DEPOT_MIGRATE_ON_START`: default `true`; only exactly `false` skips (set on worker and beat, which wait for a healthy backend)
+- Migration `0005_asset_server` applied at start (required for v2 asset endpoints)
+  - Also changes `depot_asset.created_by` / `updated_by` from UUID to varchar(255) (OIDC `sub` strings)
+  - Startup seeds types + mimetypes; DB error (migration skipped / unreachable) → logs error, backend continues (v1 stays up), asset endpoints fail
+- Healthcheck: `curl -fsS http://127.0.0.1/api/v1/depot/version` (interval 10s, timeout 3s, retries 5, start period 60s)
+- Body size: reverse proxy must allow `assets.max_upload_mb` (see [admin: reverse proxy](../../admin/reverse-proxy.md))
 - Configuration via `API_CONFIG_*` env vars (see [crosscutting concepts](./08-crosscutting-concepts.md))
 
 :::info[TODO]
 
 - Postgres service in compose for data model v2
 - Data migration v1 (Mongo) → v2 (Postgres)
-- Volume / backup strategy, asset storage on filesystem
+- Volume / backup strategy (asset files + DB consistent)
 
 :::
 

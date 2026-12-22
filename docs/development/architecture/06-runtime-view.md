@@ -172,7 +172,109 @@ sequenceDiagram
   end
 ```
 
-## 6.6 Device Handout
+## 6.6 Assets
+
+### Upload (`POST /asset`)
+
+- Body size cap before auth / parsing: `max_upload_mb` + 1 MiB overhead (`Content-Length` and streamed) → 413
+- Needs `asset:edit`; asset type must exist (400); optional `item_id` must exist (404)
+- Stream chunks (64 KiB) to `.tmp/`, hash sha256 + count size; over `max_upload_mb` → 413
+- Sniff magic bytes; unknown or mimetype not allowed → 415 (client `Content-Type` ignored)
+- Under `dedup_lock`: live asset with same hash?
+  - Yes: discard temp, return existing (`200`); caller cannot read it → 409 without id; requested `internal` but existing `member` → 409 with `existing_asset_id`
+  - No: rename temp to `<asset_id>/<sha256>`, insert row (`201`), `released_at = now` (grace period starts)
+- Optional link to item, `preview_status` = `pending` (previewable mime) / `none`
+- Previewable: enqueue `asset.generate_preview` (see [preview](#preview-upload--enqueue--ready)); broker down → upload still `201`, preview stays `pending`
+- External (`POST /asset/external`): http / https only, dedup by uri, no file
+
+```mermaid
+sequenceDiagram
+  participant FE as Frontend
+  participant R as asset router
+  participant S as AssetService
+  participant St as LocalStorage
+  participant DB
+  FE->>R: POST /asset (multipart)
+  R->>R: body cap (413)
+  R->>S: upload(chunks, ...)
+  S->>St: write_temp (stream, sha256, size cap)
+  S->>S: sniff magic bytes (415)
+  S->>S: dedup_lock
+  S->>DB: find live by hash
+  alt duplicate
+    S->>St: discard temp
+    S-->>FE: 200 existing asset
+  else new
+    S->>St: commit (rename)
+    S->>DB: INSERT asset
+    S-->>FE: 201 asset
+  end
+```
+
+### Download (`GET /asset/{id}`)
+
+- Logged in; binned, unknown or internal-without-`asset:read_internal` → `404`
+- External asset → `302` to the url
+- `ETag: "<sha256>"`; matching `If-None-Match` → `304` (no body)
+- `?v=<sha256>` equal to current hash → `Cache-Control: private, max-age=31536000, immutable`; otherwise `private, no-cache`
+- `FileResponse` streams the file, range requests supported
+- `Content-Disposition` inline, `?download=true` → attachment; `X-Content-Type-Options: nosniff`
+
+### Preview (upload → enqueue → ready)
+
+- Trigger: upload, file replace or file restore of a previewable (`preview: true`) image
+- Backend: `schedule_preview` sends `asset.generate_preview(asset_id, sha256)` to Redis; errors are logged, never fail the request
+- Worker: loads the live asset; skips if gone, binned, external or the hash changed
+- Worker: renders WebP (max edge 400 px) to `<asset_id>/preview-<sha256>.webp`
+  - Success → `ready`, `preview_uri` set; corrupt image → `failed`
+  - Write rejected (file replaced / binned meanwhile) → result discarded, status re-read
+- `GET /asset/{id}/preview`: `image/webp` when `ready`, else `404`; ETag `"<sha256>-preview"`
+
+```mermaid
+sequenceDiagram
+  participant FE as Frontend
+  participant R as asset router
+  participant S as AssetService
+  participant Q as Redis
+  participant W as Worker
+  participant DB
+  FE->>R: POST /asset (image)
+  R->>S: upload(...)
+  S->>DB: INSERT asset (preview_status = pending)
+  S->>Q: send_task asset.generate_preview
+  S-->>FE: 201 asset (pending)
+  Q->>W: asset.generate_preview(asset_id, sha256)
+  W->>DB: load live asset, check hash
+  W->>W: render WebP (max 400 px)
+  W->>DB: set preview_status = ready (if hash unchanged)
+  FE->>R: GET /asset/{id}/info
+  R-->>FE: preview_status = ready
+  FE->>R: GET /asset/{id}/preview
+  R-->>FE: 200 image/webp
+```
+
+### Unlink → bin
+
+- `DELETE /asset/{id}/item/{item_id}`: removes link; last reference gone → `released_at` + `deleted_at` set at once (bin)
+- Never linked: no change (fresh upload keeps grace period)
+- `DELETE /asset/{id}`: referenced → `409` unless `?force=true` (removes all links)
+- Item delete: `release_item_references(item_id)` (not wired yet, v2 item API missing)
+- Storage location map change / delete: previous map asset released the same way
+
+### Restore
+
+- `POST /asset/{id}/restore`: out of bin; `409` if identical live asset exists; unreferenced → new grace period
+- `POST /asset/{id}/file/restore`: swaps current and replaced file (`409` if hash of replaced file is already live elsewhere)
+- `PUT /asset/{id}/file`: new file becomes current, old current becomes replaced, previous replaced file deleted
+
+### Sweep and purge
+
+- `sweep_unreferenced`: unreferenced (`released_at`) longer than `unreferenced_grace_hours` → bin; conditional write
+- `purge_bin`: binned longer than `bin_retention_days` → row deleted first, then asset directory; also drops replaced files older than retention
+- Adding a reference clears `released_at` first, so a sweep cannot bin it meanwhile
+- Both are plain async functions, run by the worker; scheduled by Celery beat (hourly / daily 03:00 UTC)
+
+## 6.7 Device Handout
 
 - Device auth (`DeviceAuthentication`, `X-Device-Api-Key`) removed, not ported
 - Handout now by logged-in user with role `handout` (permissions `reservation:handout`, `reservation:return`, `reservation:read_all`)

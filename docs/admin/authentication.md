@@ -181,7 +181,7 @@ environment:
 |---|---|
 | Logged-in user (no role) | browse the depot, create and manage own reservations |
 | `handout` | see reservation codes of all reservations; take items still reserved, report broken/missing items already picked up, and return picked-up or broken/missing items, for any user |
-| `manager` | everything of handout, plus edit items, pictures, item groups, storage locations, tags and announcements; receives item problem reports (admins receive them too) |
+| `manager` | everything of handout, plus edit items, pictures, item groups, storage locations, tags and announcements; upload and manage assets (files), read internal assets; receives item problem reports (admins receive them too) |
 | `admin` | everything of manager, plus delete items, edit any reservation, edit reports, list all users |
 
 - Roles are cumulative: handout ⊂ manager ⊂ admin

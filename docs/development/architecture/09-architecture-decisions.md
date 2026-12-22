@@ -107,6 +107,49 @@ title: 9. Architecture Decisions
   - `device-module` has no working backend until v2 terminal design
   - config `device_api_key` removed
 
+## ADR-010: Asset Storage on Local Filesystem
+
+- Status: accepted
+- Context: one host, one backend instance, docker compose
+- Decision
+  - Files in `<storage_path>/<asset_id>/<sha256>` on a volume; db row holds uri
+  - Storage class (`LocalStorage`) is the only file access; external http(s) links as second uri kind
+- Consequences
+  - Simple, no extra service; no S3 for now; storage isolated in one class (`LocalStorage`), S3 would need an interface extracted
+  - Backend, worker and beat share the volume
+  - Not horizontally scalable (see ADR-012, 11.1)
+
+## ADR-011: Content-based Dedup, Computed References, Recycle Bin
+
+- Status: accepted
+- Decision
+  - Same sha256 → same asset (dedup on upload)
+  - References computed from links, never stored as counter (no drift)
+  - Unreferenced → grace period → bin → retention → purge
+  - Replaced file kept once, no version history
+- Consequences
+  - Shared pointer: edits affect all linked items
+  - Lookups per asset to count references (see B14)
+
+## ADR-012: Asset Server in Two Steps
+
+- Status: accepted
+- Decision
+  - Step A (done): core, sweep / purge as unscheduled functions, `preview_status` stays `pending`
+  - Step B (done): Celery + Redis + worker + beat, previews, scheduled sweep / purge
+- Consequences
+  - Each step reviewable alone; Celery lands as general infrastructure (mail later)
+  - Before B: cleanup never ran automatically
+  - Broker outage at upload leaves previews `pending` (no automatic re-enqueue, see 11.1 B17)
+
+## ADR-013: `filetype` for Content Detection
+
+- Status: accepted
+- Decision: magic bytes via `filetype` (pure Python, no libmagic); client content type ignored
+- Consequences
+  - Types without magic bytes (e.g. plain text) rejected
+  - Allowed set = `assets.mime_types` in config
+
 :::info[TODO]
 
 - Frontend ADRs (UI library replacement, v2 API migration)
