@@ -1,1 +1,0 @@
-"use strict";(self.webpackChunkdepot_documentation=self.webpackChunkdepot_documentation||[]).push([["3220"],{1912(e){e.exports=JSON.parse('{"blogBasePath":"/depot/pr-preview/pr-6/blog","blogTitle":"Blog","authorsListPath":"/depot/pr-preview/pr-6/blog/authors"}')}}]);

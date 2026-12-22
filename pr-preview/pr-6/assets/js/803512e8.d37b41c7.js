@@ -1,1 +1,0 @@
-"use strict";(self.webpackChunkdepot_documentation=self.webpackChunkdepot_documentation||[]).push([["3374"],{57502(e){e.exports=JSON.parse('{"tags":[{"label":"news","permalink":"/depot/pr-preview/pr-6/blog/tags/news","description":"News from the depot development team","count":1}]}')}}]);
