@@ -1,0 +1,1 @@
+"use strict";(self.webpackChunkdepot_documentation=self.webpackChunkdepot_documentation||[]).push([["1833"],{55513(e){e.exports=JSON.parse('{"title":"Recent posts","items":[{"title":"Depot Documentation release","permalink":"/depot/pr-preview/pr-6/blog/depot-docs-release","unlisted":false,"date":"2026-03-13T00:00:00.000Z"}]}')}}]);

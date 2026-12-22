@@ -1,0 +1,196 @@
+<!doctype html><html lang=en dir=ltr class="docs-wrapper plugin-docs plugin-id-default docs-version-current docs-doc-page docs-doc-id-development/architecture/architecture-decisions" data-has-hydrated=false><head><meta charset=UTF-8><meta name=generator content="Docusaurus v3.10.2"><title data-rh=true>9. Architecture Decisions | Depot</title><meta data-rh=true name=viewport content="width=device-width, initial-scale=1.0"/><meta data-rh=true name=twitter:card content=summary_large_image /><meta data-rh=true property=og:image content=https://jdav-freiburg.github.io/depot/pr-preview/pr-6/img/docusaurus-social-card.jpg /><meta data-rh=true name=twitter:image content=https://jdav-freiburg.github.io/depot/pr-preview/pr-6/img/docusaurus-social-card.jpg /><meta data-rh=true property=og:url content=https://jdav-freiburg.github.io/depot/pr-preview/pr-6/docs/development/architecture/architecture-decisions /><meta data-rh=true property=og:locale content=en /><meta data-rh=true name=docusaurus_locale content=en /><meta data-rh=true name=docsearch:language content=en /><meta data-rh=true name=docusaurus_version content=current /><meta data-rh=true name=docusaurus_tag content=docs-default-current /><meta data-rh=true name=docsearch:version content=current /><meta data-rh=true name=docsearch:docusaurus_tag content=docs-default-current /><meta data-rh=true property=og:title content="9. Architecture Decisions | Depot"/><meta data-rh=true name=description content="arc42 guidance"/><meta data-rh=true property=og:description content="arc42 guidance"/><link data-rh=true rel=icon href=/depot/pr-preview/pr-6/img/favicon.ico /><link data-rh=true rel=canonical href=https://jdav-freiburg.github.io/depot/pr-preview/pr-6/docs/development/architecture/architecture-decisions /><link data-rh=true rel=alternate href=https://jdav-freiburg.github.io/depot/pr-preview/pr-6/docs/development/architecture/architecture-decisions hreflang=en /><link data-rh=true rel=alternate href=https://jdav-freiburg.github.io/depot/pr-preview/pr-6/docs/development/architecture/architecture-decisions hreflang=x-default /><script data-rh=true type=application/ld+json>{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","item":"https://jdav-freiburg.github.io/depot/pr-preview/pr-6/docs/category/architecture-arc42","name":"Architecture (arc42)","position":1},{"@type":"ListItem","item":"https://jdav-freiburg.github.io/depot/pr-preview/pr-6/docs/development/architecture/architecture-decisions","name":"9. Architecture Decisions","position":2}]}</script><link rel=alternate type=application/rss+xml href=/depot/pr-preview/pr-6/blog/rss.xml title="Depot RSS Feed"><link rel=alternate type=application/atom+xml href=/depot/pr-preview/pr-6/blog/atom.xml title="Depot Atom Feed"><link rel=stylesheet href=/depot/pr-preview/pr-6/assets/css/styles.26eee43a.css /><script src=/depot/pr-preview/pr-6/assets/js/runtime~main.36a351aa.js defer></script><script src=/depot/pr-preview/pr-6/assets/js/main.36eeb26b.js defer></script></head><body><svg style="display: none;"><defs>
+<symbol id=theme-svg-external-link viewBox="0 0 24 24"><path fill=currentColor d="M21 13v10h-21v-19h12v2h-10v15h17v-8h2zm3-12h-10.988l4.035 4-6.977 7.07 2.828 2.828 6.977-7.07 4.125 4.172v-11z"/></symbol>
+</defs></svg>
+<script>!function(){var t=function(){try{return new URLSearchParams(window.location.search).get("docusaurus-theme")}catch(t){}}()||function(){try{return window.localStorage.getItem("theme-d5f")}catch(t){}}();document.documentElement.setAttribute("data-theme",t||(window.matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light")),document.documentElement.setAttribute("data-theme-choice",t||"system")}(),function(){try{for(var[t,e]of new URLSearchParams(window.location.search).entries())if(t.startsWith("docusaurus-data-")){var a=t.replace("docusaurus-data-","data-");document.documentElement.setAttribute(a,e)}}catch(t){}}()</script><div id=__docusaurus><link rel=preload as=image href=/depot/pr-preview/pr-6/img/logo.svg /><div role=region aria-label="Skip to main content"><a class=skipToContent_sW_x href=#__docusaurus_skipToContent_fallback>Skip to main content</a></div><nav aria-label=Main class="theme-layout-navbar navbar navbar--fixed-top"><div class=navbar__inner><div class="theme-layout-navbar-left navbar__items"><button aria-label="Toggle navigation bar" aria-expanded=false class="navbar__toggle clean-btn" type=button><svg width=30 height=30 viewBox="0 0 30 30" aria-hidden=true><path stroke=currentColor stroke-linecap=round stroke-miterlimit=10 stroke-width=2 d="M4 7h22M4 15h22M4 23h22"/></svg></button><a class=navbar__brand href=/depot/pr-preview/pr-6/><div class=navbar__logo><img src=/depot/pr-preview/pr-6/img/logo.svg alt="My Site Logo" class="themedComponent_FdnY themedComponent--light_nSUn"/><img src=/depot/pr-preview/pr-6/img/logo.svg alt="My Site Logo" class="themedComponent_FdnY themedComponent--dark_hWkL"/></div><b class="navbar__title text--truncate">Depot</b></a><a class="navbar__item navbar__link" href=/depot/pr-preview/pr-6/docs/user/intro>User documentation</a><a aria-current=page class="navbar__item navbar__link navbar__link--active" href=/depot/pr-preview/pr-6/docs/development/intro>Developer documentation</a><a class="navbar__item navbar__link" href=/depot/pr-preview/pr-6/blog>Blog</a></div><div class="theme-layout-navbar-right navbar__items navbar__items--right"><div class="navbar__item dropdown dropdown--hoverable dropdown--right"><a href=# aria-haspopup=true aria-expanded=false role=button class=navbar__link>PR #6</a><ul class=dropdown__menu><li><a href=/depot/ class=dropdown__link target=_top>latest (main)</a></ul></div><a href=https://github.com/jdav-freiburg/depot target=_blank rel="noopener noreferrer" class="navbar__item navbar__link">GitHub<svg width=13.5 height=13.5 aria-label="(opens in new tab)" class=iconExternalLink_Rdb2><use href=#theme-svg-external-link /></svg></a><div class="toggle_Oq5Y colorModeToggle_K_Es"><button class="clean-btn toggleButton_vxKd toggleButtonDisabled_nHVQ" type=button disabled title="system mode" aria-label="Switch between dark and light mode (currently system mode)"><svg viewBox="0 0 24 24" width=24 height=24 aria-hidden=true class="toggleIcon_SGF3 lightToggleIcon_hiOW"><path fill=currentColor d="M12,9c1.65,0,3,1.35,3,3s-1.35,3-3,3s-3-1.35-3-3S10.35,9,12,9 M12,7c-2.76,0-5,2.24-5,5s2.24,5,5,5s5-2.24,5-5 S14.76,7,12,7L12,7z M2,13l2,0c0.55,0,1-0.45,1-1s-0.45-1-1-1l-2,0c-0.55,0-1,0.45-1,1S1.45,13,2,13z M20,13l2,0c0.55,0,1-0.45,1-1 s-0.45-1-1-1l-2,0c-0.55,0-1,0.45-1,1S19.45,13,20,13z M11,2v2c0,0.55,0.45,1,1,1s1-0.45,1-1V2c0-0.55-0.45-1-1-1S11,1.45,11,2z M11,20v2c0,0.55,0.45,1,1,1s1-0.45,1-1v-2c0-0.55-0.45-1-1-1C11.45,19,11,19.45,11,20z M5.99,4.58c-0.39-0.39-1.03-0.39-1.41,0 c-0.39,0.39-0.39,1.03,0,1.41l1.06,1.06c0.39,0.39,1.03,0.39,1.41,0s0.39-1.03,0-1.41L5.99,4.58z M18.36,16.95 c-0.39-0.39-1.03-0.39-1.41,0c-0.39,0.39-0.39,1.03,0,1.41l1.06,1.06c0.39,0.39,1.03,0.39,1.41,0c0.39-0.39,0.39-1.03,0-1.41 L18.36,16.95z M19.42,5.99c0.39-0.39,0.39-1.03,0-1.41c-0.39-0.39-1.03-0.39-1.41,0l-1.06,1.06c-0.39,0.39-0.39,1.03,0,1.41 s1.03,0.39,1.41,0L19.42,5.99z M7.05,18.36c0.39-0.39,0.39-1.03,0-1.41c-0.39-0.39-1.03-0.39-1.41,0l-1.06,1.06 c-0.39,0.39-0.39,1.03,0,1.41s1.03,0.39,1.41,0L7.05,18.36z"/></svg><svg viewBox="0 0 24 24" width=24 height=24 aria-hidden=true class="toggleIcon_SGF3 darkToggleIcon_EQlB"><path fill=currentColor d="M9.37,5.51C9.19,6.15,9.1,6.82,9.1,7.5c0,4.08,3.32,7.4,7.4,7.4c0.68,0,1.35-0.09,1.99-0.27C17.45,17.19,14.93,19,12,19 c-3.86,0-7-3.14-7-7C5,9.07,6.81,6.55,9.37,5.51z M12,3c-4.97,0-9,4.03-9,9s4.03,9,9,9s9-4.03,9-9c0-0.46-0.04-0.92-0.1-1.36 c-0.98,1.37-2.58,2.26-4.4,2.26c-2.98,0-5.4-2.42-5.4-5.4c0-1.81,0.89-3.42,2.26-4.4C12.92,3.04,12.46,3,12,3L12,3z"/></svg><svg viewBox="0 0 24 24" width=24 height=24 aria-hidden=true class="toggleIcon_SGF3 systemToggleIcon_d7S9"><path fill=currentColor d="m12 21c4.971 0 9-4.029 9-9s-4.029-9-9-9-9 4.029-9 9 4.029 9 9 9zm4.95-13.95c1.313 1.313 2.05 3.093 2.05 4.95s-0.738 3.637-2.05 4.95c-1.313 1.313-3.093 2.05-4.95 2.05v-14c1.857 0 3.637 0.737 4.95 2.05z"/></svg></button></div><div class=navbarSearchContainer_gnPl></div></div></div><div role=presentation class=navbar-sidebar__backdrop></div></nav><div id=__docusaurus_skipToContent_fallback class="theme-layout-main main-wrapper mainWrapper_Bhy3"><div class=docsWrapper_v8W3><button aria-label="Scroll back to top" class="clean-btn theme-back-to-top-button backToTopButton_SVnC" type=button></button><div class=docRoot_vvkO><aside class="theme-doc-sidebar-container docSidebarContainer_OLw2"><div class=sidebarViewport_Ngt5><div class=sidebar_x0d9><nav aria-label="Docs sidebar" class="menu thin-scrollbar menu_SoOL"><ul class="theme-doc-sidebar-menu menu__list"><li class="theme-doc-sidebar-item-link theme-doc-sidebar-item-link-level-1 menu__list-item"><a class=menu__link href=/depot/pr-preview/pr-6/docs/development/intro><span class=linkLabel_LVPM>Getting Started</span></a><li class="theme-doc-sidebar-item-category theme-doc-sidebar-item-category-level-1 menu__list-item"><div class=menu__list-item-collapsible><a class="categoryLink_nX8D menu__link menu__link--active" href=/depot/pr-preview/pr-6/docs/category/architecture-arc42><span class=categoryLinkLabel_zJHs>Architecture (arc42)</span></a></div><ul class=menu__list><li class="theme-doc-sidebar-item-link theme-doc-sidebar-item-link-level-2 menu__list-item"><a class=menu__link tabindex=0 href=/depot/pr-preview/pr-6/docs/development/architecture/introduction-and-goals><span class=linkLabel_LVPM>1. Introduction and Goals</span></a><li class="theme-doc-sidebar-item-link theme-doc-sidebar-item-link-level-2 menu__list-item"><a class=menu__link tabindex=0 href=/depot/pr-preview/pr-6/docs/development/architecture/constraints><span class=linkLabel_LVPM>2. Architecture Constraints</span></a><li class="theme-doc-sidebar-item-link theme-doc-sidebar-item-link-level-2 menu__list-item"><a class=menu__link tabindex=0 href=/depot/pr-preview/pr-6/docs/development/architecture/context-and-scope><span class=linkLabel_LVPM>3. Context and Scope</span></a><li class="theme-doc-sidebar-item-link theme-doc-sidebar-item-link-level-2 menu__list-item"><a class=menu__link tabindex=0 href=/depot/pr-preview/pr-6/docs/development/architecture/solution-strategy><span class=linkLabel_LVPM>4. Solution Strategy</span></a><li class="theme-doc-sidebar-item-link theme-doc-sidebar-item-link-level-2 menu__list-item"><a class=menu__link tabindex=0 href=/depot/pr-preview/pr-6/docs/development/architecture/building-block-view><span class=linkLabel_LVPM>5. Building Block View</span></a><li class="theme-doc-sidebar-item-link theme-doc-sidebar-item-link-level-2 menu__list-item"><a class=menu__link tabindex=0 href=/depot/pr-preview/pr-6/docs/development/architecture/runtime-view><span class=linkLabel_LVPM>6. Runtime View</span></a><li class="theme-doc-sidebar-item-link theme-doc-sidebar-item-link-level-2 menu__list-item"><a class=menu__link tabindex=0 href=/depot/pr-preview/pr-6/docs/development/architecture/deployment-view><span class=linkLabel_LVPM>7. Deployment View</span></a><li class="theme-doc-sidebar-item-link theme-doc-sidebar-item-link-level-2 menu__list-item"><a class=menu__link tabindex=0 href=/depot/pr-preview/pr-6/docs/development/architecture/crosscutting-concepts><span class=linkLabel_LVPM>8. Crosscutting Concepts</span></a><li class="theme-doc-sidebar-item-link theme-doc-sidebar-item-link-level-2 menu__list-item"><a class="menu__link menu__link--active" aria-current=page tabindex=0 href=/depot/pr-preview/pr-6/docs/development/architecture/architecture-decisions><span class=linkLabel_LVPM>9. Architecture Decisions</span></a><li class="theme-doc-sidebar-item-link theme-doc-sidebar-item-link-level-2 menu__list-item"><a class=menu__link tabindex=0 href=/depot/pr-preview/pr-6/docs/development/architecture/quality-requirements><span class=linkLabel_LVPM>10. Quality Requirements</span></a><li class="theme-doc-sidebar-item-link theme-doc-sidebar-item-link-level-2 menu__list-item"><a class=menu__link tabindex=0 href=/depot/pr-preview/pr-6/docs/development/architecture/risks-and-technical-debt><span class=linkLabel_LVPM>11. Risks and Technical Debt</span></a><li class="theme-doc-sidebar-item-link theme-doc-sidebar-item-link-level-2 menu__list-item"><a class=menu__link tabindex=0 href=/depot/pr-preview/pr-6/docs/development/architecture/glossary><span class=linkLabel_LVPM>12. Glossary</span></a></ul></ul></nav></div></div></aside><main class=docMainContainer_N4gV><div class="container padding-top--md padding-bottom--lg"><div class=row><div class="col docItemCol_q8Nj"><div class=docItemContainer_R55q><article><nav class="theme-doc-breadcrumbs breadcrumbsContainer_ujdv" aria-label=Breadcrumbs><ul class=breadcrumbs><li class=breadcrumbs__item><a aria-label="Home page" class=breadcrumbs__link href=/depot/pr-preview/pr-6/><svg viewBox="0 0 24 24" class=breadcrumbHomeIcon_vfmV><path d="M10 19v-5h4v5c0 .55.45 1 1 1h3c.55 0 1-.45 1-1v-7h1.7c.46 0 .68-.57.33-.87L12.67 3.6c-.38-.34-.96-.34-1.34 0l-8.36 7.53c-.34.3-.13.87.33.87H5v7c0 .55.45 1 1 1h3c.55 0 1-.45 1-1z" fill=currentColor /></svg></a><li class=breadcrumbs__item><a class=breadcrumbs__link href=/depot/pr-preview/pr-6/docs/category/architecture-arc42><span>Architecture (arc42)</span></a><li class="breadcrumbs__item breadcrumbs__item--active"><span class=breadcrumbs__link>9. Architecture Decisions</span></ul></nav><div class="tocCollapsible_BEJr theme-doc-toc-mobile tocMobile_yjn_"><button type=button class="clean-btn tocCollapsibleButton_fEcy">On this page</button></div><div class="theme-doc-markdown markdown"><header><h1>9. Architecture Decisions</h1></header>
+<details class="details_QmOQ alert alert--info details_kCXM" data-collapsed=true><summary>arc42 guidance</summary><div><div class=collapsibleContent_DhL7><ul>
+<li class="">Important, expensive, critical or risky decisions + rationale</li>
+<li class="">Format: ADR (context, decision, consequences)</li>
+</ul></div></div></details>
+<h2 class="anchor anchorTargetStickyNavbar_NA3P" id=adr-001-relational-db--tortoise-orm-instead-of-mongodb>ADR-001: Relational DB + Tortoise ORM instead of MongoDB<a href=#adr-001-relational-db--tortoise-orm-instead-of-mongodb class=hash-link aria-label="Direct link to ADR-001: Relational DB + Tortoise ORM instead of MongoDB" title="Direct link to ADR-001: Relational DB + Tortoise ORM instead of MongoDB" translate=no>​</a></h2>
+<ul>
+<li class="">Status: in progress (<code>refactor/data2.0</code>)</li>
+<li class="">Context<!-- -->
+<ul>
+<li class="">Data is highly relational (items, groups, reservations, reports)</li>
+<li class="">Mongo schema hard to evolve, consistency enforced in code</li>
+</ul>
+</li>
+<li class="">Decision<!-- -->
+<ul>
+<li class="">Tortoise ORM (async, FastAPI integration), PostgreSQL in prod, SQLite in dev</li>
+</ul>
+</li>
+<li class="">Consequences<!-- -->
+<ul>
+<li class="">FK constraints, transactions, migrations</li>
+<li class="">Data migration from Mongo needed</li>
+<li class="">Transition period with two persistence layers</li>
+</ul>
+</li>
+</ul>
+<h2 class="anchor anchorTargetStickyNavbar_NA3P" id=adr-002-versioned-api-v1--v2-in-parallel>ADR-002: Versioned API, v1 + v2 in parallel<a href=#adr-002-versioned-api-v1--v2-in-parallel class=hash-link aria-label="Direct link to ADR-002: Versioned API, v1 + v2 in parallel" title="Direct link to ADR-002: Versioned API, v1 + v2 in parallel" translate=no>​</a></h2>
+<ul>
+<li class="">Status: accepted</li>
+<li class="">Context: frontend still consumes v1</li>
+<li class="">Decision: new endpoints under <code>/api/v2/depot</code>, v1 kept until frontend migrated</li>
+<li class="">Consequences: duplicate code paths for a while, v1 removal later</li>
+</ul>
+<h2 class="anchor anchorTargetStickyNavbar_NA3P" id=adr-003-repository-pattern>ADR-003: Repository Pattern<a href=#adr-003-repository-pattern class=hash-link aria-label="Direct link to ADR-003: Repository Pattern" title="Direct link to ADR-003: Repository Pattern" translate=no>​</a></h2>
+<ul>
+<li class="">Status: accepted</li>
+<li class="">Decision: <code>RepoInterface</code> / <code>BaseRepo</code> per model in <code>db2/repository/</code></li>
+<li class="">Consequences: DB access decoupled from routers, testable, consistent CRUD</li>
+</ul>
+<h2 class="anchor anchorTargetStickyNavbar_NA3P" id=adr-004-audit-log-as-json-diff>ADR-004: Audit Log as JSON Diff<a href=#adr-004-audit-log-as-json-diff class=hash-link aria-label="Direct link to ADR-004: Audit Log as JSON Diff" title="Direct link to ADR-004: Audit Log as JSON Diff" translate=no>​</a></h2>
+<ul>
+<li class="">Status: accepted</li>
+<li class="">Decision: <code>AuditableRepo.save</code> stores partial old / new state in <code>depot_changelog</code></li>
+<li class="">Consequences: traceability for PSA, generic for all models, no FK to changed object</li>
+</ul>
+<h2 class="anchor anchorTargetStickyNavbar_NA3P" id=adr-005-external-idp-for-authentication>ADR-005: External IdP for Authentication<a href=#adr-005-external-idp-for-authentication class=hash-link aria-label="Direct link to ADR-005: External IdP for Authentication" title="Direct link to ADR-005: External IdP for Authentication" translate=no>​</a></h2>
+<ul>
+<li class="">Status: accepted</li>
+<li class="">Decision: OIDC via IdP (Authentik), roles managed in IdP, mapping to permissions in code (see ADR-006)</li>
+<li class="">Consequences: no user table in depot, user data via user directory (ADR-008)</li>
+</ul>
+<h2 class="anchor anchorTargetStickyNavbar_NA3P" id=adr-006-permission-model-rings--permissions-in-code>ADR-006: Permission Model (Rings + Permissions in Code)<a href=#adr-006-permission-model-rings--permissions-in-code class=hash-link aria-label="Direct link to ADR-006: Permission Model (Rings + Permissions in Code)" title="Direct link to ADR-006: Permission Model (Rings + Permissions in Code)" translate=no>​</a></h2>
+<ul>
+<li class="">Status: accepted</li>
+<li class="">Context<!-- -->
+<ul>
+<li class="">Endpoints checked role names (<code>manager</code> / <code>admin</code>), new role <code>handout</code> needed</li>
+<li class="">IdP should only assign roles, not know the API</li>
+</ul>
+</li>
+<li class="">Decision<!-- -->
+<ul>
+<li class="">Roles are rings: <code>handout</code> ⊂ <code>manager</code> ⊂ <code>admin</code> (<code>includes</code>)</li>
+<li class="">Each role grants permissions (<code>resource:action</code>), mapping in <code>auth/permissions.py</code></li>
+<li class="">Endpoints use <code>require(Permission.X)</code>, never role names</li>
+<li class="">Role claim + teams claim configurable (<code>oauth2.roles_claim</code>, <code>oauth2.teams_claim</code>)</li>
+</ul>
+</li>
+<li class="">Consequences<!-- -->
+<ul>
+<li class="">Changing rights = code change + release, no IdP change</li>
+<li class="">Frontend reads <code>permissions</code> from <code>GET /me</code></li>
+<li class="">Unknown roles ignored</li>
+</ul>
+</li>
+</ul>
+<h2 class="anchor anchorTargetStickyNavbar_NA3P" id=adr-007-dev-entry-point-for-simulated-auth>ADR-007: Dev Entry Point for Simulated Auth<a href=#adr-007-dev-entry-point-for-simulated-auth class=hash-link aria-label="Direct link to ADR-007: Dev Entry Point for Simulated Auth" title="Direct link to ADR-007: Dev Entry Point for Simulated Auth" translate=no>​</a></h2>
+<ul>
+<li class="">Status: accepted</li>
+<li class="">Context: local dev and frontend stack need auth without IdP, simulation must not reach prod</li>
+<li class="">Options</li>
+</ul>
+<table><thead><tr><th>Option<th>Idea<th>Verdict<tbody><tr><td>A<td>separate entry point <code>devtools.app:app</code> wraps prod app via <code>dependency_overrides</code><td>chosen<tr><td>B<td>config flag <code>auth.mode: simulate</code>, only with <code>debug: true</code><td>rejected: bypass ships in prod image<tr><td>C<td>no simulation, fake IdP also for local dev<td>rejected for now: IdP container + token fetching too much friction; stays possible</table>
+<ul>
+<li class="">Decision: A; <code>devtools</code> excluded from wheel / sdist; Dockerfile stages <code>dev</code> / <code>prod</code>; dev image tag <code>&lt;branch>-devauth</code></li>
+<li class="">Consequences<!-- -->
+<ul>
+<li class="">Bypass physically absent from prod image</li>
+<li class="">Two entry points (small, dev wraps prod)</li>
+<li class="">Prod app never imports simulation code</li>
+</ul>
+</li>
+</ul>
+<h2 class="anchor anchorTargetStickyNavbar_NA3P" id=adr-008-idp-neutral-user-directory>ADR-008: IdP-neutral User Directory<a href=#adr-008-idp-neutral-user-directory class=hash-link aria-label="Direct link to ADR-008: IdP-neutral User Directory" title="Direct link to ADR-008: IdP-neutral User Directory" translate=no>​</a></h2>
+<ul>
+<li class="">Status: accepted</li>
+<li class="">Context: old <code>/profiles</code> lookup at IdP; need name / email / locale for mails and <code>GET /users</code></li>
+<li class="">Decision<!-- -->
+<ul>
+<li class=""><code>UserDirectory</code> protocol (<code>get_user</code>, <code>list_users</code>), <code>DirectoryUser</code>, <code>DirectoryUnavailable</code></li>
+<li class="">Only implementation: Authentik admin API (<code>AuthentikDirectory</code>, cached); <code>InMemoryDirectory</code> for dev + tests</li>
+<li class=""><code>DirectoryUser.id</code> = token <code>sub</code></li>
+<li class="">Token verification stays generic OIDC, independent of directory</li>
+</ul>
+</li>
+<li class="">Consequences<!-- -->
+<ul>
+<li class="">Other IdP = new directory class, no changes in callers</li>
+<li class="">Directory outage → 503 on <code>/users</code>, mails skipped (not fatal)</li>
+</ul>
+</li>
+</ul>
+<h2 class="anchor anchorTargetStickyNavbar_NA3P" id=adr-009-device-auth-dropped>ADR-009: Device Auth Dropped<a href=#adr-009-device-auth-dropped class=hash-link aria-label="Direct link to ADR-009: Device Auth Dropped" title="Direct link to ADR-009: Device Auth Dropped" translate=no>​</a></h2>
+<ul>
+<li class="">Status: accepted</li>
+<li class="">Context: <code>DeviceAuthentication</code> (shared API key + reservation code) is a shared secret without user identity</li>
+<li class="">Decision: removed, not ported; handout by logged-in user with role <code>handout</code></li>
+<li class="">Consequences<!-- -->
+<ul>
+<li class=""><code>device-module</code> has no working backend until v2 terminal design</li>
+<li class="">config <code>device_api_key</code> removed</li>
+</ul>
+</li>
+</ul>
+<h2 class="anchor anchorTargetStickyNavbar_NA3P" id=adr-010-asset-storage-on-local-filesystem>ADR-010: Asset Storage on Local Filesystem<a href=#adr-010-asset-storage-on-local-filesystem class=hash-link aria-label="Direct link to ADR-010: Asset Storage on Local Filesystem" title="Direct link to ADR-010: Asset Storage on Local Filesystem" translate=no>​</a></h2>
+<ul>
+<li class="">Status: accepted</li>
+<li class="">Context: one host, one backend instance, docker compose</li>
+<li class="">Decision<!-- -->
+<ul>
+<li class="">Files in <code>&lt;storage_path>/&lt;asset_id>/&lt;sha256></code> on a volume; db row holds uri</li>
+<li class="">Storage class (<code>LocalStorage</code>) is the only file access; external http(s) links as second uri kind</li>
+</ul>
+</li>
+<li class="">Consequences<!-- -->
+<ul>
+<li class="">Simple, no extra service; no S3 for now; storage isolated in one class (<code>LocalStorage</code>), S3 would need an interface extracted</li>
+<li class="">Backend, worker and beat share the volume</li>
+<li class="">Not horizontally scalable (see ADR-012, 11.1)</li>
+</ul>
+</li>
+</ul>
+<h2 class="anchor anchorTargetStickyNavbar_NA3P" id=adr-011-content-based-dedup-computed-references-recycle-bin>ADR-011: Content-based Dedup, Computed References, Recycle Bin<a href=#adr-011-content-based-dedup-computed-references-recycle-bin class=hash-link aria-label="Direct link to ADR-011: Content-based Dedup, Computed References, Recycle Bin" title="Direct link to ADR-011: Content-based Dedup, Computed References, Recycle Bin" translate=no>​</a></h2>
+<ul>
+<li class="">Status: accepted</li>
+<li class="">Decision<!-- -->
+<ul>
+<li class="">Same sha256 → same asset (dedup on upload)</li>
+<li class="">References computed from links, never stored as counter (no drift)</li>
+<li class="">Unreferenced → grace period → bin → retention → purge</li>
+<li class="">Replaced file kept once, no version history</li>
+</ul>
+</li>
+<li class="">Consequences<!-- -->
+<ul>
+<li class="">Shared pointer: edits affect all linked items</li>
+<li class="">Lookups per asset to count references (see B14)</li>
+</ul>
+</li>
+</ul>
+<h2 class="anchor anchorTargetStickyNavbar_NA3P" id=adr-012-asset-server-in-two-steps>ADR-012: Asset Server in Two Steps<a href=#adr-012-asset-server-in-two-steps class=hash-link aria-label="Direct link to ADR-012: Asset Server in Two Steps" title="Direct link to ADR-012: Asset Server in Two Steps" translate=no>​</a></h2>
+<ul>
+<li class="">Status: accepted</li>
+<li class="">Decision<!-- -->
+<ul>
+<li class="">Step A (done): core, sweep / purge as unscheduled functions, <code>preview_status</code> stays <code>pending</code></li>
+<li class="">Step B (done): Celery + Redis + worker + beat, previews, scheduled sweep / purge</li>
+</ul>
+</li>
+<li class="">Consequences<!-- -->
+<ul>
+<li class="">Each step reviewable alone; Celery lands as general infrastructure (mail later)</li>
+<li class="">Before B: cleanup never ran automatically</li>
+<li class="">Broker outage at upload leaves previews <code>pending</code> (no automatic re-enqueue, see 11.1 B17)</li>
+</ul>
+</li>
+</ul>
+<h2 class="anchor anchorTargetStickyNavbar_NA3P" id=adr-013-filetype-for-content-detection>ADR-013: <code>filetype</code> for Content Detection<a href=#adr-013-filetype-for-content-detection class=hash-link aria-label="Direct link to adr-013-filetype-for-content-detection" title="Direct link to adr-013-filetype-for-content-detection" translate=no>​</a></h2>
+<ul>
+<li class="">Status: accepted</li>
+<li class="">Decision: magic bytes via <code>filetype</code> (pure Python, no libmagic); client content type ignored</li>
+<li class="">Consequences<!-- -->
+<ul>
+<li class="">Types without magic bytes (e.g. plain text) rejected</li>
+<li class="">Allowed set = <code>assets.mime_types</code> in config</li>
+</ul>
+</li>
+</ul>
+<div class="theme-admonition theme-admonition-info admonition_vCcJ alert alert--info"><div class=admonitionHeading_iaYn><span class=admonitionIcon_XaZS><svg viewBox="0 0 14 16"><path fill-rule=evenodd d="M7 2.3c3.14 0 5.7 2.56 5.7 5.7s-2.56 5.7-5.7 5.7A5.71 5.71 0 0 1 1.3 8c0-3.14 2.56-5.7 5.7-5.7zM7 1C3.14 1 0 4.14 0 8s3.14 7 7 7 7-3.14 7-7-3.14-7-7-7zm1 3H6v5h2V4zm0 6H6v2h2v-2z"/></svg></span>TODO</div><div class=admonitionContent_HOpn><ul>
+<li class="">Frontend ADRs (UI library replacement, v2 API migration)</li>
+<li class="">Deployment ADRs</li>
+</ul></div></div></div><footer class="theme-doc-footer docusaurus-mt-lg"><div class="row margin-top--sm theme-doc-footer-edit-meta-row"><div class="col noPrint_L7jk"><a href=https://github.com/jdav-freiburg/depot/tree/main/packages/create-docusaurus/templates/shared/docs/development/architecture/09-architecture-decisions.md target=_blank rel="noopener noreferrer" class=theme-edit-this-page><svg fill=currentColor height=20 width=20 viewBox="0 0 40 40" class=iconEdit_vVvC aria-hidden=true><g><path d="m34.5 11.7l-3 3.1-6.3-6.3 3.1-3q0.5-0.5 1.2-0.5t1.1 0.5l3.9 3.9q0.5 0.4 0.5 1.1t-0.5 1.2z m-29.5 17.1l18.4-18.5 6.3 6.3-18.4 18.4h-6.3v-6.2z"/></g></svg>Edit this page</a></div><div class="col lastUpdated_Y9WS"></div></div></footer></article><nav class="docusaurus-mt-lg pagination-nav" aria-label="Docs pages"><a class="pagination-nav__link pagination-nav__link--prev" href=/depot/pr-preview/pr-6/docs/development/architecture/crosscutting-concepts><div class=pagination-nav__sublabel>Previous</div><div class=pagination-nav__label>8. Crosscutting Concepts</div></a><a class="pagination-nav__link pagination-nav__link--next" href=/depot/pr-preview/pr-6/docs/development/architecture/quality-requirements><div class=pagination-nav__sublabel>Next</div><div class=pagination-nav__label>10. Quality Requirements</div></a></nav></div></div><div class="col col--3"><div class="tableOfContents_aqcc thin-scrollbar theme-doc-toc-desktop"><ul class="table-of-contents table-of-contents__left-border"><li><a href=#adr-001-relational-db--tortoise-orm-instead-of-mongodb class="table-of-contents__link toc-highlight">ADR-001: Relational DB + Tortoise ORM instead of MongoDB</a><li><a href=#adr-002-versioned-api-v1--v2-in-parallel class="table-of-contents__link toc-highlight">ADR-002: Versioned API, v1 + v2 in parallel</a><li><a href=#adr-003-repository-pattern class="table-of-contents__link toc-highlight">ADR-003: Repository Pattern</a><li><a href=#adr-004-audit-log-as-json-diff class="table-of-contents__link toc-highlight">ADR-004: Audit Log as JSON Diff</a><li><a href=#adr-005-external-idp-for-authentication class="table-of-contents__link toc-highlight">ADR-005: External IdP for Authentication</a><li><a href=#adr-006-permission-model-rings--permissions-in-code class="table-of-contents__link toc-highlight">ADR-006: Permission Model (Rings + Permissions in Code)</a><li><a href=#adr-007-dev-entry-point-for-simulated-auth class="table-of-contents__link toc-highlight">ADR-007: Dev Entry Point for Simulated Auth</a><li><a href=#adr-008-idp-neutral-user-directory class="table-of-contents__link toc-highlight">ADR-008: IdP-neutral User Directory</a><li><a href=#adr-009-device-auth-dropped class="table-of-contents__link toc-highlight">ADR-009: Device Auth Dropped</a><li><a href=#adr-010-asset-storage-on-local-filesystem class="table-of-contents__link toc-highlight">ADR-010: Asset Storage on Local Filesystem</a><li><a href=#adr-011-content-based-dedup-computed-references-recycle-bin class="table-of-contents__link toc-highlight">ADR-011: Content-based Dedup, Computed References, Recycle Bin</a><li><a href=#adr-012-asset-server-in-two-steps class="table-of-contents__link toc-highlight">ADR-012: Asset Server in Two Steps</a><li><a href=#adr-013-filetype-for-content-detection class="table-of-contents__link toc-highlight">ADR-013: <code>filetype</code> for Content Detection</a></ul></div></div></div></div></main></div></div></div><footer class="theme-layout-footer footer footer--dark"><div class="container container-fluid"><div class="row footer__links"><div class="theme-layout-footer-column col footer__col"><div class=footer__title>Docs</div><ul class="footer__items clean-list"><li class=footer__item><a class=footer__link-item href=/depot/pr-preview/pr-6/docs/user/intro>Introduction</a></ul></div><div class="theme-layout-footer-column col footer__col"><div class=footer__title>Community</div><ul class="footer__items clean-list"><li class=footer__item><a href=https://www.jdav-freiburg.de/ target=_blank rel="noopener noreferrer" class=footer__link-item>JDAV Freiburg<svg width=13.5 height=13.5 aria-label="(opens in new tab)" class=iconExternalLink_Rdb2><use href=#theme-svg-external-link /></svg></a><li class=footer__item><a href=https://www.instagram.com/jdav.freiburg/ target=_blank rel="noopener noreferrer" class=footer__link-item>Instagram<svg width=13.5 height=13.5 aria-label="(opens in new tab)" class=iconExternalLink_Rdb2><use href=#theme-svg-external-link /></svg></a></ul></div><div class="theme-layout-footer-column col footer__col"><div class=footer__title>More</div><ul class="footer__items clean-list"><li class=footer__item><a class=footer__link-item href=/depot/pr-preview/pr-6/blog>Blog</a><li class=footer__item><a href=https://github.com/jdav-freiburg target=_blank rel="noopener noreferrer" class=footer__link-item>GitHub<svg width=13.5 height=13.5 aria-label="(opens in new tab)" class=iconExternalLink_Rdb2><use href=#theme-svg-external-link /></svg></a></ul></div></div><div class="footer__bottom text--center"><div class=footer__copyright>Copyright © 2026 jdav freiburg</div></div></div></footer></div></body>

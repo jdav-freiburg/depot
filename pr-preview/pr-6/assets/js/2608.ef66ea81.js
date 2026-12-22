@@ -1,0 +1,1 @@
+"use strict";(self.webpackChunkdepot_documentation=self.webpackChunkdepot_documentation||[]).push([["2608"],{15667(e,t,n){n.d(t,{ascii:()=>o});var i=n(37726),s=n(86885);function o(e,t,n){let o=new i.Hl(0,0,n.styleCells);return(0,s.m)(o,0,0,t.text),o.ownership?.finish(0,0,[]),o.toString()}}}]);

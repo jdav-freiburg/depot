@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?><?xml-stylesheet type="text/xsl" href="atom.xsl"?>
+<feed xmlns="http://www.w3.org/2005/Atom">
+    <id>https://jdav-freiburg.github.io/depot/pr-preview/pr-6/blog</id>
+    <title>Depot Blog</title>
+    <updated>2026-03-13T00:00:00.000Z</updated>
+    <generator>https://github.com/jpmonette/feed</generator>
+    <link rel="alternate" href="https://jdav-freiburg.github.io/depot/pr-preview/pr-6/blog"/>
+    <subtitle>Depot Blog</subtitle>
+    <icon>https://jdav-freiburg.github.io/depot/pr-preview/pr-6/img/favicon.ico</icon>
+    <entry>
+        <title type="html"><![CDATA[Depot Documentation release]]></title>
+        <id>https://jdav-freiburg.github.io/depot/pr-preview/pr-6/blog/depot-docs-release</id>
+        <link href="https://jdav-freiburg.github.io/depot/pr-preview/pr-6/blog/depot-docs-release"/>
+        <updated>2026-03-13T00:00:00.000Z</updated>
+        <summary type="html"><![CDATA[We now have an official documentation for the depot.]]></summary>
+        <content type="html"><![CDATA[<p>We now have an official documentation for the depot.</p>]]></content>
+        <author>
+            <name>JDAV Freiburg</name>
+            <uri>https://www.jdav-freiburg.de/</uri>
+        </author>
+        <category label="news" term="news"/>
+    </entry>
+</feed>
