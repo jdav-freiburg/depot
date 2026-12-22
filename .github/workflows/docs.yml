@@ -1,0 +1,103 @@
+# Builds the docs and publishes them to GitHub Pages (branch gh-pages):
+#   push to main      -> https://jdav-freiburg.github.io/depot/
+#   push tag v*       -> https://jdav-freiburg.github.io/depot/<tag>/ (+ versions.json)
+#   pull request      -> https://jdav-freiburg.github.io/depot/pr-preview/pr-<N>/
+# Why it works this way: src/theme/NavbarItem/VersionPicker.tsx
+# Setup and usage: README.md "Deployment"
+name: Docs
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+    types: [opened, reopened, synchronize, closed]
+  workflow_dispatch:
+
+# One queue per target (each PR, main, each tag). GitHub keeps only the
+# newest pending run per group, so a shared group could silently drop a tag
+# publish or a PR cleanup. Different targets write disjoint folders; pushes
+# racing on gh-pages are retried (scripts/deploy-gh-pages.sh, pr-preview-action).
+concurrency:
+  group: docs-${{ github.event_name == 'pull_request' && format('pr-{0}', github.event.number) || github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+  pull-requests: write
+
+env:
+  SITE_ROOT: /depot/
+
+jobs:
+  docs:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Set build target
+        id: target
+        env:
+          EVENT: ${{ github.event_name }}
+          REF_TYPE: ${{ github.ref_type }}
+          REF_NAME: ${{ github.ref_name }}
+          PR: ${{ github.event.pull_request.number }}
+        run: |
+          if [ "$EVENT" = pull_request ]; then
+            base="${SITE_ROOT}pr-preview/pr-${PR}/"; label="PR #${PR}"
+          elif [ "$REF_TYPE" = tag ]; then
+            base="${SITE_ROOT}${REF_NAME}/"; label="$REF_NAME"
+          else
+            base="$SITE_ROOT"; label="latest"
+          fi
+          echo "base=$base" >> "$GITHUB_OUTPUT"
+          echo "label=$label" >> "$GITHUB_OUTPUT"
+
+      - name: Install
+        if: github.event.action != 'closed'
+        run: pnpm install --frozen-lockfile
+
+      - name: Test
+        if: github.event.action != 'closed'
+        run: pnpm test
+
+      - name: Build
+        if: github.event.action != 'closed'
+        env:
+          DOCS_BASE_URL: ${{ steps.target.outputs.base }}
+          DOCS_SITE_ROOT: ${{ env.SITE_ROOT }}
+          DOCS_VERSION_LABEL: ${{ steps.target.outputs.label }}
+        run: pnpm build
+
+      # --- latest (main) and releases (tags) -------------------------------
+      - name: Publish to gh-pages
+        # Only main and tags may write the root / release folders (a manual
+        # run on a feature branch must not replace latest).
+        if: >-
+          github.event_name != 'pull_request' &&
+          (github.ref == 'refs/heads/main' || github.ref_type == 'tag')
+        env:
+          TAG: ${{ github.ref_type == 'tag' && github.ref_name || '' }}
+        run: |
+          git config --global user.name "github-actions[bot]"
+          git config --global user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          scripts/deploy-gh-pages.sh build "$TAG"
+
+      # --- PR previews (only for branches of this repo, forks have no write token)
+      - name: Publish PR preview
+        if: >-
+          github.event_name == 'pull_request' &&
+          github.event.pull_request.head.repo.full_name == github.repository
+        uses: rossjrw/pr-preview-action@v1
+        with:
+          source-dir: build
+          umbrella-dir: pr-preview
