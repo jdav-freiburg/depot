@@ -184,6 +184,7 @@ sequenceDiagram
   - Yes: discard temp, return existing (`200`); caller cannot read it → 409 without id; requested `internal` but existing `member` → 409 with `existing_asset_id`
   - No: rename temp to `<asset_id>/<sha256>`, insert row (`201`), `released_at = now` (grace period starts)
 - Optional link to item, `preview_status` = `pending` (previewable mime) / `none`
+- Previewable: enqueue `asset.generate_preview` (see [preview](#preview-upload--enqueue--ready)); broker down → upload still `201`, preview stays `pending`
 - External (`POST /asset/external`): http / https only, dedup by uri, no file
 
 ```mermaid
@@ -219,6 +220,39 @@ sequenceDiagram
 - `FileResponse` streams the file, range requests supported
 - `Content-Disposition` inline, `?download=true` → attachment; `X-Content-Type-Options: nosniff`
 
+### Preview (upload → enqueue → ready)
+
+- Trigger: upload, file replace or file restore of a previewable (`preview: true`) image
+- Backend: `schedule_preview` sends `asset.generate_preview(asset_id, sha256)` to Redis; errors are logged, never fail the request
+- Worker: loads the live asset; skips if gone, binned, external or the hash changed
+- Worker: renders WebP (max edge 400 px) to `<asset_id>/preview-<sha256>.webp`
+  - Success → `ready`, `preview_uri` set; corrupt image → `failed`
+  - Write rejected (file replaced / binned meanwhile) → result discarded, status re-read
+- `GET /asset/{id}/preview`: `image/webp` when `ready`, else `404`; ETag `"<sha256>-preview"`
+
+```mermaid
+sequenceDiagram
+  participant FE as Frontend
+  participant R as asset router
+  participant S as AssetService
+  participant Q as Redis
+  participant W as Worker
+  participant DB
+  FE->>R: POST /asset (image)
+  R->>S: upload(...)
+  S->>DB: INSERT asset (preview_status = pending)
+  S->>Q: send_task asset.generate_preview
+  S-->>FE: 201 asset (pending)
+  Q->>W: asset.generate_preview(asset_id, sha256)
+  W->>DB: load live asset, check hash
+  W->>W: render WebP (max 400 px)
+  W->>DB: set preview_status = ready (if hash unchanged)
+  FE->>R: GET /asset/{id}/info
+  R-->>FE: preview_status = ready
+  FE->>R: GET /asset/{id}/preview
+  R-->>FE: 200 image/webp
+```
+
 ### Unlink → bin
 
 - `DELETE /asset/{id}/item/{item_id}`: removes link; last reference gone → `released_at` + `deleted_at` set at once (bin)
@@ -238,7 +272,7 @@ sequenceDiagram
 - `sweep_unreferenced`: unreferenced (`released_at`) longer than `unreferenced_grace_hours` → bin; conditional write
 - `purge_bin`: binned longer than `bin_retention_days` → row deleted first, then asset directory; also drops replaced files older than retention
 - Adding a reference clears `released_at` first, so a sweep cannot bin it meanwhile
-- Both are plain async functions, no schedule yet (planned Step B: Celery beat, hourly / daily)
+- Both are plain async functions, run by the worker; scheduled by Celery beat (hourly / daily 03:00 UTC)
 
 ## 6.7 Device Handout
 

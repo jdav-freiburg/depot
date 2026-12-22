@@ -28,7 +28,7 @@ title: 8. Crosscutting Concepts
 - Env overrides: `API_CONFIG_<section>_<key>` (YAML-parsed values)
   - e.g. `API_CONFIG_DB_ENGINE`, `API_CONFIG_OAUTH2_CLIENT_ID`, `API_CONFIG_ALLOW_ORIGINS`
 - Validation: pydantic `Config` model (`config/config.py`)
-- Sections: `db`, `mongo` (legacy), `mail`, `oauth2`, `directory`, `cosmetics`, `assets` (see [admin: deployment](../../admin/deployment.md)), reservation settings, `log_level`, `debug`
+- Sections: `db`, `mongo` (legacy), `mail`, `oauth2`, `directory`, `cosmetics`, `assets` (see [admin: deployment](../../admin/deployment.md)), `celery`, reservation settings, `log_level`, `debug`
 
 ## 8.3 Security / Authentication / Authorization
 

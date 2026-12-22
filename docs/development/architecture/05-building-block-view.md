@@ -21,15 +21,21 @@ flowchart TB
     fe[Frontend - Angular SPA]
     be[Backend - FastAPI]
     db[(Database)]
+    rd[(Redis - Celery broker)]
+    wk[Worker - Celery]
   end
   fe -- REST --> be
   be --> db
+  be -- enqueue --> rd
+  rd --> wk
+  wk --> db
 ```
 
 | Block    | Responsibility                                  | Repo                  |
 | -------- | ----------------------------------------------- | --------------------- |
 | Frontend | UI for users, PSA team, handout device          | `jdav-depot-frontend` |
 | Backend  | REST API, business logic, persistence, mails    | `jdav-depot-backend`  |
+| Worker   | previews, scheduled sweep / purge (Celery; beat schedules) | `jdav-depot-backend`  |
 | Database | persistent storage                               | –                     |
 
 ## 5.2 Level 2: Backend
@@ -155,7 +161,7 @@ flowchart TB
     access["access.py<br/>can_read, readable_visibilities"]
     catalog["catalog.py<br/>seed types + mimetypes"]
     locking["locking.py<br/>dedup_lock"]
-    hook["preview_hook.py<br/>schedule_preview (no-op)"]
+    hook["preview_hook.py<br/>schedule_preview (enqueues asset.generate_preview)"]
   end
   router["api2/asset.py<br/>router, error mapping, body cap"]
   deliv["api2/asset_delivery.py<br/>ETag, cache headers, FileResponse"]
@@ -186,7 +192,8 @@ flowchart TB
 | `logic/assets/lifecycle.py`    | references (computed), link / unlink, delete → bin, restore, `release_item_references`, `set_location_map`, `sweep_unreferenced`, `purge_bin` |
 | `logic/assets/catalog.py`      | `seed_asset_catalog`: upsert types + mimetypes from config at startup          |
 | `logic/assets/locking.py`      | `dedup_lock()`: one `asyncio.Lock` per event loop                              |
-| `logic/assets/preview_hook.py` | `initial_preview_status` (`pending` for previewable mime, else `none`), `schedule_preview` no-op until Step B |
+| `logic/assets/preview_hook.py` | `initial_preview_status` (`pending` for previewable mime, else `none`), `schedule_preview` enqueues `asset.generate_preview` (never raises) |
+| `logic/assets/preview.py`      | `generate_preview`: WebP thumbnail (max edge 400 px), status `ready` / `failed`, stale-hash results discarded |
 | `logic/assets/errors.py`       | `AssetNotFound`, `FileTooLarge`, `UnsupportedMediaType`, `AssetConflict`, `InvalidAssetRequest` |
 | `api2/asset.py`                | router `/api/v2/depot/asset`; `AssetRoute` maps domain errors to 400 / 404 / 409 / 413 / 415, caps request body |
 | `api2/asset_delivery.py`       | `asset_response`: ETag, 304, `Cache-Control`, `Content-Disposition`, `FileResponse` (range), 302 for external |
@@ -206,16 +213,44 @@ flowchart TB
 | Announcement       | `/api/v2/depot/announcement`      | CRUD                 |
 | Storage location   | `/api/v2/depot/storage_location`  | CRUD                 |
 | Item group         | `/api/v2/depot/item_group`        | CRUD                 |
-| Asset              | `/api/v2/depot/asset`             | list, upload (file / external), download, info, patch, replace file, restore file, delete (bin), restore, link / unlink item |
+| Asset              | `/api/v2/depot/asset`             | list, upload (file / external), download, preview, info, patch, replace file, restore file, delete (bin), restore, link / unlink item |
 | Me                 | `/api/v2/depot/me`                | read (user, roles, teams, permissions) |
 
 :::info[TODO]
 
 - Remaining v2 endpoints: items, reservations, reports, changelog
-- Asset `GET /asset/{id}/preview`: planned (Step B)
 - Verify exact paths via OpenAPI (`/docs`)
 
 :::
+
+### 5.2.3 Worker package
+
+```mermaid
+flowchart LR
+  beat["beat<br/>schedule: sweep hourly, purge daily 03:00 UTC"]
+  broker[(Redis)]
+  subgraph worker["depot_server/worker/"]
+    app["__init__.py<br/>Celery app, beat_schedule"]
+    tasks["asset_tasks.py<br/>asset.generate_preview, asset.sweep_unreferenced, asset.purge_bin"]
+    rt["runtime.py<br/>run(): one event loop per process"]
+  end
+  logic["logic/assets<br/>preview, lifecycle, storage"]
+  beat --> broker
+  broker --> app
+  app --> tasks
+  tasks --> rt
+  rt --> logic
+```
+
+| Module                  | Responsibility                                                                 |
+| ----------------------- | ------------------------------------------------------------------------------ |
+| `worker/__init__.py`    | Celery app with broker `celery.broker_url`, `task_acks_late`, prefetch 1, beat schedule (UTC) |
+| `worker/asset_tasks.py` | `asset.generate_preview(asset_id, sha256)`, `asset.sweep_unreferenced`, `asset.purge_bin` |
+| `worker/runtime.py`     | `run(coro_factory)`: one persistent event loop per worker process, Tortoise initialised once, closed on `worker_process_shutdown` |
+
+- Pool must be `prefork`: Tortoise connections are bound to the process's event loop
+- Enqueued by `preview_hook.schedule_preview` after upload, file replace and file restore
+- Sweep and purge run here, scheduled by beat (exactly one beat instance)
 
 ## 5.3 Level 3: Data Model v2
 

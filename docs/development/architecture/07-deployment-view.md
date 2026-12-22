@@ -21,6 +21,9 @@ flowchart LR
     proxy[Reverse proxy - TODO]
     fe[frontend container]
     be["backend container<br/>uvicorn :80 → host :3000"]
+    redis[(redis:7 broker)]
+    wk["worker container<br/>celery worker (prefork)"]
+    bt["beat container<br/>celery beat (one instance)"]
     mongo[(mongo:6)]
     pg[(PostgreSQL - target)]
   end
@@ -32,6 +35,9 @@ flowchart LR
   be -.-> pg
   be --> idp
   be --> smtp
+  be -- enqueue previews --> redis
+  bt -- schedule --> redis
+  redis -- tasks --> wk
 ```
 
 - Public URL: `https://depot.jdav-freiburg.de`
@@ -48,15 +54,17 @@ flowchart LR
   - Build + push multi-arch (amd64, arm64)
   - Prod image: regular tags
   - Dev image: only tag `<branch>-devauth`, never `latest` / release tags
-- `docker/docker-compose.yaml` (project `jdav-depot-backend`): backend + `mongo:6`, named volumes `assets`, `db`
+- `docker/docker-compose.yaml` (project `jdav-depot-backend`): backend, `redis:7-alpine`, `worker`, `beat` (same image as backend), `mongo:6`, named volumes `assets`, `db`
+- Worker: `celery -A depot_server.worker worker` (prefork pool); beat: `celery -A depot_server.worker beat`, exactly one instance
+- Broker: `API_CONFIG_CELERY_BROKER_URL` (`redis://redis:6379/0` in compose); needed by backend, worker, beat
 - Assets: volume `assets` mounted at `/data/assets`, set via `API_CONFIG_ASSETS_STORAGE_PATH`
   - Image creates `/data/assets` owned by `app`; a pre-existing volume must be writable by `app`
-  - Backend and (Step B) worker must share the volume
+  - Backend, worker and beat must share the volume
   - Needs backup together with the database
 - DB (sqlite, production): volume `db` mounted at `/data/db`, set via `API_CONFIG_DB`; image creates `/data/db` owned by `app`
 - Entrypoint `/usr/local/bin/docker-entrypoint.sh` runs `tortoise -c depot_server.config.TORTOISE_ORM migrate` on every container start, then the CMD
   - Migration fails → container exits with its code, API does not start
-  - `DEPOT_MIGRATE_ON_START`: default `true`; only exactly `false` skips (for future worker / beat containers, which wait for a healthy backend)
+  - `DEPOT_MIGRATE_ON_START`: default `true`; only exactly `false` skips (set on worker and beat, which wait for a healthy backend)
 - Migration `0005_asset_server` applied at start (required for v2 asset endpoints)
   - Also changes `depot_asset.created_by` / `updated_by` from UUID to varchar(255) (OIDC `sub` strings)
   - Startup seeds types + mimetypes; DB error (migration skipped / unreachable) → logs error, backend continues (v1 stays up), asset endpoints fail

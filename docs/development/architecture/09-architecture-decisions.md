@@ -116,7 +116,7 @@ title: 9. Architecture Decisions
   - Storage class (`LocalStorage`) is the only file access; external http(s) links as second uri kind
 - Consequences
   - Simple, no extra service; no S3 for now; storage isolated in one class (`LocalStorage`), S3 would need an interface extracted
-  - Backend + worker (Step B) share the volume
+  - Backend, worker and beat share the volume
   - Not horizontally scalable (see ADR-012, 11.1)
 
 ## ADR-011: Content-based Dedup, Computed References, Recycle Bin
@@ -136,10 +136,11 @@ title: 9. Architecture Decisions
 - Status: accepted
 - Decision
   - Step A (done): core, sweep / purge as unscheduled functions, `preview_status` stays `pending`
-  - Step B (planned): Celery + Redis + worker + beat, previews, scheduled sweep / purge
+  - Step B (done): Celery + Redis + worker + beat, previews, scheduled sweep / purge
 - Consequences
   - Each step reviewable alone; Celery lands as general infrastructure (mail later)
-  - Until B: cleanup never runs automatically
+  - Before B: cleanup never ran automatically
+  - Broker outage at upload leaves previews `pending` (no automatic re-enqueue, see 11.1 B17)
 
 ## ADR-013: `filetype` for Content Detection
 
