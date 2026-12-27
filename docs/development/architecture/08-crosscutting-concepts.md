@@ -171,7 +171,8 @@ title: 8. Crosscutting Concepts
 
 ## 8.6 Error Handling
 
-- Repo raises `ItemNotFound` → router maps to HTTP 404 / 422
+- Repo raises `ItemNotFound` → logic translates it into a domain error (`EntityNotFound`, `InvalidReference`) → `api2/errors.py` maps it to HTTP 404 / 422
+- Routes never catch repository exceptions themselves
 - Tortoise exception handlers registered via `RegisterTortoise(add_exception_handlers=True)`
 
 ## 8.7 Logging
@@ -191,7 +192,16 @@ title: 8. Crosscutting Concepts
 ## 8.9 Testing
 
 - pytest + pytest-asyncio
-- `tests/unittest/`: `api/`, `api2/` (endpoint tests per resource), `db/` (repo + audit diff), `auth/` (verifier, permissions, dependencies), `mail/`, `devtools/`
+- `tests/unittest/`: location follows the source package
+  - `api2/<module>.py` → `api2/test_<module>.py`; `db2/` → `db/test_<model>.py`; `logic/<feature>/…` → `<feature>/test_<module>.py` (e.g. `assets/`), single logic modules next to the closest feature tests or in their own dir (`tag/`, `item_group/`, `announcement/`)
+  - `auth/`, `config/`, `mail/`, `worker/`, `devtools/` → same-named dir; legacy `api/` (v1) tests
+  - Not mapped to a package: `test_docker_entrypoint.py`, `test_packaging.py`, `integration_support/`
+- Per layer
+  - Repository: real queries against the in-memory SQLite fixture `tortoise_db`, no mocks
+  - Logic: `tortoise_db` with real repositories; only external things (storage, mail, clock, Celery) are mocked
+  - API: minimal app per router, `as_user` fixture for the logged-in user, the logic layer is patched (`patch("depot_server.api2.<module>.<name>", new_callable=AsyncMock)`); asserts status codes, logic-error → HTTP mapping (`api2/errors.py`, asset `_ERROR_STATUS`) and permissions (401/403). Business rules (dedup, visibility, restore) are tested in the logic tests, not through HTTP
+  - Worker: task bodies called directly, async bridge, storage and logic replaced
+- Test code is fully type-annotated (parameters, fixtures, returns)
 - Auth in unit tests: `app.dependency_overrides[get_current_user]` with a `CurrentUser`, or `get_token_verifier` with a fake verifier; `set_user_directory(InMemoryDirectory(...))`
 - `tests/integration/`: docker compose stack (postgres, mailpit, backend image, fake IdP with discovery, JWKS, `/test/token`, Authentik users API), `make integration`
 - mypy + flake8 via pytest plugins

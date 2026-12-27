@@ -46,7 +46,7 @@ flowchart TB
     app["api/__init__.py<br/>FastAPI app, routers, lifespan, CORS"]
     api1["api/ - v1 routers<br/>items, reservations, pictures,<br/>report_*, users, item_history, version"]
     api2["api2/ - v2 routers<br/>tag, announcement,<br/>storage_location, item_group,<br/>asset (+ asset_delivery)"]
-    logic["logic/<br/>ORM → API mapping"]
+    logic["logic/<br/>use cases, domain errors,<br/>ORM → API mapping"]
     repo["db2/repository/<br/>BaseRepo, AuditableRepo, repos"]
     models["db2/models/<br/>Tortoise models"]
     mig["db2/migrations/<br/>Tortoise migrations"]
@@ -59,7 +59,7 @@ flowchart TB
   app --> api1
   app --> api2
   api2 --> logic
-  api2 --> repo
+  logic --> repo
   logic --> models
   repo --> models
   mig --> models
@@ -76,9 +76,9 @@ flowchart TB
 | ----------------- | --------------------------------------------------------------------------- |
 | `api/__init__.py` | app setup, router mounting (`/api/v1/depot`, `/api/v2/depot`), Tortoise init, mail cron start/stop |
 | `api/`            | legacy v1 endpoints + Pydantic models, MongoDB-based                        |
-| `api2/`           | v2 endpoints, CRUD on Tortoise models                                       |
-| `api2/models/`    | v2 Pydantic models (`*Pending` for create / update input)                   |
-| `logic/`          | `*_from_orm` mappers, business logic                                        |
+| `api2/`           | v2 endpoints: parse input, call logic, return API model; `errors.py` maps domain errors to 404 / 422 / 400; no `db2` imports |
+| `api2/models/`    | v2 Pydantic models and API enums (`Visibility`, `PreviewStatus`, `PsaCategory`; `*Pending` for create / update input) |
+| `logic/`          | one module per feature (`tag`, `item_group`, `announcement`, `storage_location`, `assets/`): use cases, `*_from_orm` mappers, db ↔ API enum conversion, domain errors (`logic/errors.py`: `EntityNotFound`, `InvalidReference`) |
 | `db2/models/`     | relational data model v2                                                    |
 | `db2/repository/` | DB access, generic CRUD (`BaseRepo`), audited saves (`AuditableRepo`)       |
 | `db2/migrations/` | schema migrations `0001_initial` … `0005_asset_server`                        |
@@ -194,11 +194,15 @@ flowchart TB
 | `logic/assets/locking.py`      | `dedup_lock()`: one `asyncio.Lock` per event loop                              |
 | `logic/assets/preview_hook.py` | `initial_preview_status` (`pending` for previewable mime, else `none`), `schedule_preview` enqueues `asset.generate_preview` (never raises) |
 | `logic/assets/preview.py`      | `generate_preview`: WebP thumbnail (max edge 400 px), status `ready` / `failed`, stale-hash results discarded |
+| `logic/assets/use_cases.py`    | API-facing use cases (list, upload, external link, info, update, replace / restore file, restore); return `AssetInfo` / `AssetDelivery`, never ORM objects |
+| `logic/assets/convert.py`      | `asset_from_orm` (ORM → `AssetInfo`), `AssetDelivery` DTO (uri, hash, mime, filename, preview uri / status), db ↔ API enum conversion |
 | `logic/assets/errors.py`       | `AssetNotFound`, `FileTooLarge`, `UnsupportedMediaType`, `AssetConflict`, `InvalidAssetRequest` |
-| `api2/asset.py`                | router `/api/v2/depot/asset`; `AssetRoute` maps domain errors to 400 / 404 / 409 / 413 / 415, caps request body |
-| `api2/asset_delivery.py`       | `asset_response`: ETag, 304, `Cache-Control`, `Content-Disposition`, `FileResponse` (range), 302 for external |
+| `api2/asset.py`                | router `/api/v2/depot/asset`; thin routes calling `logic/assets/use_cases.py`; `AssetRoute` maps domain errors to 400 / 404 / 409 / 413 / 415, caps request body; no `db2` imports |
+| `api2/models/asset.py`         | `AssetInfo`, `AssetList`, `AssetPatch`, own `Visibility` / `PreviewStatus` enums (same values as the db enums) |
+| `api2/asset_delivery.py`       | works on the `AssetDelivery` DTO; `asset_response` / `preview_response`: ETag, 304, `Cache-Control`, `Content-Disposition`, `FileResponse` (range), 302 for external |
 | `db2/repository/asset/`        | `AssetRepo` (conditional writes `update_live`, `bin_released`, `delete_binned`, …), `AssetTypeRepo`, `MimeTypeRepo` |
-| `api2/storage_location.py`     | map asset set / cleared / replaced via `lifecycle.set_location_map`            |
+| `logic/storage_location.py`    | create / update / delete incl. map asset handling via `lifecycle.set_location_map`, compensating delete if the map is rejected on create |
+| `api2/storage_location.py`     | thin routes calling `logic/storage_location.py`                                |
 
 - Storage layout: `<storage_path>/<asset_id>/<sha256>`; uri `file://<asset_id>/<sha256>`; temp files in `<storage_path>/.tmp/`
 - External assets: uri = http(s) URL, no file, no hash

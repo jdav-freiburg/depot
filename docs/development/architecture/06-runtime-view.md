@@ -68,21 +68,24 @@ sequenceDiagram
 sequenceDiagram
   participant FE as Frontend
   participant R as api2 router
+  participant L as logic/item_group
   participant Repo as ItemGroupRepo
   participant ORM as Tortoise
   participant DB
-  participant L as logic mapper
   FE->>R: POST /api/v2/depot/item_group (ItemGroupPending)
-  R->>Repo: create(**data)
+  R->>L: create_item_group(ItemGroupPending)
+  L->>Repo: create(**data) (API enums converted to db enums)
   Repo->>ORM: Model(**data).save()
   ORM->>DB: INSERT
-  Repo-->>R: DbItemGroup
-  R->>L: item_group_from_orm()
+  Repo-->>L: DbItemGroup
+  L->>L: item_group_from_orm()
   L-->>R: ItemGroup
   R-->>FE: 200 ItemGroup
 ```
 
-- Not found → `ItemNotFound` → mapped to 404 / 422 in router
+- Logic raises domain errors (`EntityNotFound` → 404, `InvalidReference` → 422, `InvalidAssetRequest` → 400); `api2/errors.py` maps them to `{"detail": ...}` responses
+- Update / delete of a missing row: logic catches the repository's `ItemNotFound` and raises `EntityNotFound` → 404
+- Item group update with an unknown `parent` → `InvalidReference` → 422; logic writes the parent as `parent_id` (the ORM `parent` field is the FK relation and expects an `ItemGroup`)
 
 ## 6.3 Audited Save
 
