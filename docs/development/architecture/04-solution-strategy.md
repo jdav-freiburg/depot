@@ -17,9 +17,11 @@ title: 4. Solution Strategy
 
 - Single FastAPI service, stateless, async throughout
 - Layered structure
-  - API layer (`api/`, `api2/`): routers, Pydantic request / response models
-  - Logic layer (`logic/`): mapping ORM ↔ API models, business rules
+  - API layer (`api/`, `api2/`): routers, Pydantic request / response models (own enums), HTTP status mapping
+    - v2 (`api2/`) imports only `logic/`, its own `api2/models/`, `auth/`, `config/`, never `db2/`
+  - Logic layer (`logic/`): use cases, business rules, ORM → API model conversion (`<feature>_from_orm`), domain errors
   - Persistence layer (`db2/`): Tortoise models + repository classes
+  - Dependencies point downward only: `api2/` → `logic/` → `db2/`
 - Data model v2 migration (branch `refactor/data2.0`)
   - From: MongoDB / motor, document collections (`db/`, `api/` → `/api/v1/depot`)
   - To: relational model via Tortoise ORM (`db2/`, `api2/` → `/api/v2/depot`)
