@@ -1,0 +1,1 @@
+"use strict";(self.webpackChunkdepot_documentation=self.webpackChunkdepot_documentation||[]).push([["7318"],{10277(e){e.exports=JSON.parse('{"metadata":{"permalink":"/depot/pr-preview/pr-8/blog","page":1,"postsPerPage":10,"totalPages":1,"totalCount":1,"blogDescription":"Blog","blogTitle":"Blog"}}')}}]);
